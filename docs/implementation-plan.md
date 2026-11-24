@@ -69,7 +69,9 @@ Antes de implementar cada módulo se verificará su flujo real, reglas de negoci
 - Este recurso identifica a Supérate Web en la portada, navegación y espacios institucionales.
 - Las insignias de especialidades son recursos independientes: cada especialidad conserva su propia insignia en el catálogo y en sus vistas.
 - No reutilizar el logotipo principal como insignia de especialidad ni reemplazar las insignias originales por él.
-- [x] Logotipo incorporado como recurso público, conservando su composición y proporciones.\n- [x] Logotipo aplicado a portada y navegación de acceso.\n- [x] Icono del sitio configurado usando el mismo recurso visual.
+- [x] Logotipo incorporado como recurso público, conservando su composición y proporciones.
+- [x] Logotipo aplicado a portada y navegación de acceso.
+- [x] Icono del sitio configurado usando el mismo recurso visual.
 
 ## Estado técnico
 
