@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Image from "next/image";\nimport Link from "next/link";
 import { LoginForm } from "./login-form";
 
 export const metadata = {
@@ -9,7 +9,7 @@ export default function LoginPage() {
   return (
     <main className="auth-shell">
       <Link className="auth-brand" href="/">
-        <span className="brand-mark">S</span>
+        <Image src="/superate-logo.svg" alt="" width={30} height={54} className="brand-logo" priority />
         <span>supérate</span>
       </Link>
       <section className="auth-card">
