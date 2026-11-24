@@ -34,6 +34,9 @@ Antes de implementar cada módulo se verificará su flujo real, reglas de negoci
 - [x] Renovación de sesión SSR mediante proxy.
 - [x] Variables de entorno documentadas sin secretos.
 - [x] Página inicial adaptable.
+- [x] Pantalla de inicio de sesión con correo y contraseña.
+- [x] Ruta privada inicial y cierre de sesión.
+- [x] CI configurado para lint, TypeScript y build (pendiente de primera ejecución verificada).
 - [ ] Instalación y validación automatizada de dependencias.
 - [ ] Acceso de la integración de Supabase al proyecto de la organización nueva.
 
