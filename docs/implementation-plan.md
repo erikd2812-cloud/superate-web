@@ -62,6 +62,15 @@ Antes de implementar cada módulo se verificará su flujo real, reglas de negoci
 - Configurar hosting y variables de entorno de producción.
 - Desplegar primero a un entorno de prueba; producción solo tras validación.
 
+
+## Identidad visual
+
+- Logotipo principal del proyecto: imagen proporcionada por el usuario el 24 de noviembre de 2026 (símbolo con llamas doradas/naranjas, cruz y formas azules).
+- Este recurso identifica a Supérate Web en la portada, navegación y espacios institucionales.
+- Las insignias de especialidades son recursos independientes: cada especialidad conserva su propia insignia en el catálogo y en sus vistas.
+- No reutilizar el logotipo principal como insignia de especialidad ni reemplazar las insignias originales por él.
+- Pendiente técnico: incorporar el archivo original optimizado al directorio de recursos públicos y configurar favicon/logotipo sin alterar su diseño.
+
 ## Estado técnico
 
 La página de inicio actual es provisional. No representa aún los módulos funcionales ni implica que la autenticación o la base de datos estén configuradas. El proyecto Supabase debe quedar accesible a la integración de desarrollo antes de crear y verificar las migraciones.
