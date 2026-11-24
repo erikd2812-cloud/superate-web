@@ -1,19 +1,9 @@
+import Image from "next/image";
+
 const foundations = [
-  {
-    number: "01",
-    title: "Identidad propia",
-    description: "Usuarios, perfiles y permisos administrados por esta plataforma.",
-  },
-  {
-    number: "02",
-    title: "Especialidades",
-    description: "Un catálogo organizado para explorar y consultar especialidades.",
-  },
-  {
-    number: "03",
-    title: "Gestión",
-    description: "Solicitudes, seguimiento y herramientas administrativas.",
-  },
+  { number: "01", title: "Identidad propia", description: "Usuarios, perfiles y permisos administrados por esta plataforma." },
+  { number: "02", title: "Especialidades", description: "Un catálogo organizado para explorar y consultar especialidades." },
+  { number: "03", title: "Gestión", description: "Solicitudes, seguimiento y herramientas administrativas." },
 ];
 
 export default function HomePage() {
@@ -21,7 +11,7 @@ export default function HomePage() {
     <main className="shell">
       <header className="topbar">
         <a className="brand" href="/" aria-label="Supérate, inicio">
-          <span className="brand-mark">S</span>
+          <Image src="/superate-logo.svg" alt="" width={30} height={54} priority className="brand-logo" />
           <span>supérate</span>
         </a>
         <span className="environment">PLATAFORMA WEB</span>
@@ -41,16 +31,16 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div className="hero-art" aria-hidden="true">
-          <div className="orbit orbit-one" />
-          <div className="orbit orbit-two" />
-          <div className="orbit-core">
-            <span>S</span>
-          </div>
-          <div className="orbit-label label-top">APRENDE</div>
-          <div className="orbit-label label-bottom">SUPÉRATE</div>
-          <div className="spark spark-one" />
-          <div className="spark spark-two" />
+        <div className="hero-logo-wrap">
+          <Image
+            src="/superate-logo.svg"
+            alt="Logotipo oficial de Supérate: llamas doradas y naranjas, una cruz y formas azules"
+            width={300}
+            height={535}
+            priority
+            sizes="(max-width: 720px) 210px, 270px"
+            className="hero-logo"
+          />
         </div>
       </section>
 
