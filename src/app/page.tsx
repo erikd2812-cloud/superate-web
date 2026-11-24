@@ -36,7 +36,7 @@ export default function HomePage() {
             para descubrir especialidades, desarrollar habilidades y gestionar tu progreso.
           </p>
           <div className="hero-actions">
-            <span className="primary-action">Construcción en curso</span>
+            <a className="primary-action" href="/login">Acceder a Supérate</a>
             <span className="secondary-action">Versión 0.1.0</span>
           </div>
         </div>
