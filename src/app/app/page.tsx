@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Image from "next/image";\nimport Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions/auth";
@@ -21,7 +21,7 @@ export default async function AppHomePage() {
     <main className="shell">
       <header className="topbar">
         <Link className="brand" href="/">
-          <span className="brand-mark">S</span>
+          <Image src="/superate-logo.svg" alt="" width={30} height={54} className="brand-logo" priority />
           <span>supérate</span>
         </Link>
         <form action={signOut}>
