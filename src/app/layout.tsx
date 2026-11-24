@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   },
   description: "Plataforma web independiente para la gestión y el aprendizaje de especialidades.",
   applicationName: "Supérate",
-  icons: { icon: "/icon.svg", shortcut: "/icon.svg" },
+  icons: { icon: "/superate-logo.svg", shortcut: "/superate-logo.svg" },
 };
 
 export const viewport: Viewport = {
