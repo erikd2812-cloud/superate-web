@@ -14,13 +14,13 @@ La meta del producto es reproducir las capacidades de la plataforma Supérate ex
 
 - Registro, acceso, cierre de sesión y gestión de cuentas.
 - Perfiles, roles y aprobación administrativa de cuentas.
-- Catálogo de especialidades, búsqueda, filtros y favoritos.
+- Catálogo de especialidades, búsqueda, filtros y favoritos. La versión inicial del catálogo debe incluir nombre completo en español (incluido el nivel cuando corresponda), insignia original y categoría; filtros por nombre, categoría y nivel.
 - Solicitudes relacionadas con especialidades y su seguimiento.
 - Administración de usuarios, dispositivos y sesiones.
 - Notificaciones internas y registro de auditoría.
 - Gestión de especialidades completadas.
 - Informes y exportación de datos.
-- Copias de seguridad y restauración manual segura.
+- Copias de seguridad exclusivamente manuales: sin automatizaciones ni tareas programadas. El administrador podrá crear y restaurar copias desde el panel; se conservarán las últimas 12. La eliminación individual de copias permanece pendiente de decisión.
 - Comportamiento adaptable para móvil y escritorio.
 
 Antes de implementar cada módulo se verificará su flujo real, reglas de negocio, permisos, validaciones y estados. No se asumirán tablas ni campos por el nombre de una función.
@@ -41,11 +41,11 @@ Antes de implementar cada módulo se verificará su flujo real, reglas de negoci
 - [x] Acceso de la integración de Supabase al proyecto de la organización nueva.
 
 ### Fase 1 — Auditoría funcional y diseño
-- La lectura del proyecto original en Floot queda pendiente; no se modifica el proyecto original. La auditoría debe realizarse en modo de solo lectura cuando la herramienta vuelva a estar disponible.
-- Auditar la aplicación de referencia en modo de solo lectura.
-- Documentar pantallas, roles, flujos, reglas y estados.
-- Definir modelo relacional y matriz de permisos.
-- Revisar la fuente oficial del catálogo antes de importar especialidades.
+- Reconstruir la especificación funcional a partir de las decisiones y configuraciones ya documentadas en conversaciones anteriores; no consultar ni depender de Floot.
+- Separar los requisitos confirmados de los detalles que todavía no están documentados.
+- Documentar pantallas, roles, flujos, reglas y estados utilizando las especificaciones recuperadas.
+- Definir el modelo relacional y la matriz de permisos sin inventar estructuras no respaldadas.
+- Revisar la fuente oficial del catálogo antes de importar especialidades. No activar especialidades automáticamente ni inventar datos. Descripciones, preguntas, actividades y prerrequisitos quedan fuera de la versión inicial del catálogo.
 
 ### Fase 2 — Backend seguro
 - Crear migraciones versionadas.
