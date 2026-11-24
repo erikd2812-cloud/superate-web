@@ -36,11 +36,11 @@ Antes de implementar cada módulo se verificará su flujo real, reglas de negoci
 - [x] Página inicial adaptable.
 - [x] Pantalla de inicio de sesión con correo y contraseña.
 - [x] Ruta privada inicial y cierre de sesión.
-- [x] CI configurado para lint, TypeScript y build (pendiente de primera ejecución verificada).
+- [x] CI configurado para lint, TypeScript y build (ejecución todavía no confirmada por GitHub).
 - [ ] Instalación y validación automatizada de dependencias.
 - [x] Acceso de la integración de Supabase al proyecto de la organización nueva.
 
-### Fase 1 — Auditoría funcional y diseño
+### Fase 1 — Auditoría funcional y diseño\n- La lectura del proyecto original en Floot queda pendiente; no se modifica el proyecto original. La auditoría debe realizarse en modo de solo lectura cuando la herramienta vuelva a estar disponible.
 - Auditar la aplicación de referencia en modo de solo lectura.
 - Documentar pantallas, roles, flujos, reglas y estados.
 - Definir modelo relacional y matriz de permisos.
@@ -75,4 +75,4 @@ Antes de implementar cada módulo se verificará su flujo real, reglas de negoci
 
 ## Estado técnico
 
-La portada y la pantalla de acceso ya utilizan la identidad visual oficial suministrada. La imagen se mantiene separada de las insignias individuales de especialidades. El flujo de autenticación está implementado en código, pero aún requiere pruebas con credenciales reales y configuración de Auth.
+La portada y la pantalla de acceso ya utilizan la identidad visual oficial suministrada. La imagen se mantiene separada de las insignias individuales de especialidades. El flujo de autenticación con correo y contraseña es una implementación técnica provisional: no se considera especificación final hasta verificar el método de acceso de la plataforma de referencia. Todavía requiere pruebas con credenciales reales y configuración de Auth.
