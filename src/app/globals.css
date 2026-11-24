@@ -73,7 +73,8 @@ h1 span { color: var(--green); }
   .topbar { height: 70px; }
   .hero { grid-template-columns: 1fr; gap: 10px; padding: 54px 0 30px; }
   h1 { letter-spacing: -3.5px; }
-  .hero-logo-wrap { padding: 10px 0 26px; }\n  .hero-logo { width: min(58vw, 210px); }
+  .hero-logo-wrap { padding: 10px 0 26px; }
+  .hero-logo { width: min(58vw, 210px); }
   .orbit-one { width: 230px; height: 150px; }
   .orbit-two { width: 290px; height: 190px; }
   .orbit-core { width: 118px; height: 118px; border-radius: 32px; }
