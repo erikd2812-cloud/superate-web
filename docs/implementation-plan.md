@@ -40,7 +40,8 @@ Antes de implementar cada módulo se verificará su flujo real, reglas de negoci
 - [ ] Instalación y validación automatizada de dependencias.
 - [x] Acceso de la integración de Supabase al proyecto de la organización nueva.
 
-### Fase 1 — Auditoría funcional y diseño\n- La lectura del proyecto original en Floot queda pendiente; no se modifica el proyecto original. La auditoría debe realizarse en modo de solo lectura cuando la herramienta vuelva a estar disponible.
+### Fase 1 — Auditoría funcional y diseño
+- La lectura del proyecto original en Floot queda pendiente; no se modifica el proyecto original. La auditoría debe realizarse en modo de solo lectura cuando la herramienta vuelva a estar disponible.
 - Auditar la aplicación de referencia en modo de solo lectura.
 - Documentar pantallas, roles, flujos, reglas y estados.
 - Definir modelo relacional y matriz de permisos.
