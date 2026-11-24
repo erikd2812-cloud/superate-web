@@ -7,7 +7,7 @@ export const metadata: Metadata = {
     template: "%s | Supérate",
   },
   description: "Plataforma web independiente para la gestión y el aprendizaje de especialidades.",
-  applicationName: "Supérate",
+  applicationName: "Supérate",\n  icons: { icon: "/icon.svg", shortcut: "/icon.svg" },
 };
 
 export const viewport: Viewport = {
