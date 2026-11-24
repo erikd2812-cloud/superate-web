@@ -38,7 +38,7 @@ Antes de implementar cada módulo se verificará su flujo real, reglas de negoci
 - [x] Ruta privada inicial y cierre de sesión.
 - [x] CI configurado para lint, TypeScript y build (pendiente de primera ejecución verificada).
 - [ ] Instalación y validación automatizada de dependencias.
-- [ ] Acceso de la integración de Supabase al proyecto de la organización nueva.
+- [x] Acceso de la integración de Supabase al proyecto de la organización nueva.
 
 ### Fase 1 — Auditoría funcional y diseño
 - Auditar la aplicación de referencia en modo de solo lectura.
@@ -69,8 +69,8 @@ Antes de implementar cada módulo se verificará su flujo real, reglas de negoci
 - Este recurso identifica a Supérate Web en la portada, navegación y espacios institucionales.
 - Las insignias de especialidades son recursos independientes: cada especialidad conserva su propia insignia en el catálogo y en sus vistas.
 - No reutilizar el logotipo principal como insignia de especialidad ni reemplazar las insignias originales por él.
-- Pendiente técnico: incorporar el archivo original optimizado al directorio de recursos públicos y configurar favicon/logotipo sin alterar su diseño.
+- [x] Logotipo incorporado como recurso público, conservando su composición y proporciones.\n- [x] Logotipo aplicado a portada y navegación de acceso.\n- [x] Icono del sitio configurado usando el mismo recurso visual.
 
 ## Estado técnico
 
-La página de inicio actual es provisional. No representa aún los módulos funcionales ni implica que la autenticación o la base de datos estén configuradas. El proyecto Supabase debe quedar accesible a la integración de desarrollo antes de crear y verificar las migraciones.
+La portada y la pantalla de acceso ya utilizan la identidad visual oficial suministrada. La imagen se mantiene separada de las insignias individuales de especialidades. El flujo de autenticación está implementado en código, pero aún requiere pruebas con credenciales reales y configuración de Auth.
