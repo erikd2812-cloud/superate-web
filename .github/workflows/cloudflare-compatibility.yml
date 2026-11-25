@@ -61,3 +61,59 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+
+  vinext-worker-runtime-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Start Vite in the Cloudflare Workers runtime
+        run: |
+          npm run dev:vinext -- --host 127.0.0.1 > /tmp/vinext-runtime.log 2>&1 &
+          echo $! > /tmp/vinext-runtime.pid
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+
+      - name: Wait for runtime and smoke-test auth routes
+        run: |
+          ready=0
+          for attempt in $(seq 1 60); do
+            status=$(curl --silent --output /tmp/login.html --write-out "%{http_code}" http://127.0.0.1:3001/login || true)
+            if [ "$status" = "200" ]; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+
+          if [ "$ready" != "1" ]; then
+            echo "Login route did not become ready."
+            cat /tmp/vinext-runtime.log
+            exit 1
+          fi
+
+          callback_status=$(curl --silent --output /dev/null --write-out "%{http_code}" --max-time 15 http://127.0.0.1:3001/auth/callback)
+          if [ "$callback_status" != "307" ]; then
+            echo "Expected /auth/callback without a code to redirect (307); got $callback_status."
+            cat /tmp/vinext-runtime.log
+            exit 1
+          fi
+
+          echo "Cloudflare Workers runtime smoke tests passed: /login=200, /auth/callback=307."
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+
+      - name: Show runtime logs on failure
+        if: failure()
+        run: cat /tmp/vinext-runtime.log
