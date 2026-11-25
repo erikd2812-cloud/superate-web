@@ -10,7 +10,7 @@ type SpecialtyRequest = {
   submitted_at: string;
   reviewed_at: string | null;
   review_note: string | null;
-  specialties: { name: string } | null;
+  specialties: { name: string }[];
 };
 
 const statusLabels: Record<SpecialtyRequest["status"], string> = {
@@ -62,7 +62,7 @@ export default async function MyRequestsPage() {
             {requests.map((request) => (
               <article className="specialty-card" key={request.id}>
                 <span className="specialty-level">{statusLabels[request.status]}</span>
-                <h2>{request.specialties?.name ?? "Especialidad"}</h2>
+                <h2>{request.specialties?.[0]?.name ?? "Especialidad"}</h2>
                 <p>Enviada: {new Date(request.submitted_at).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</p>
                 {request.reviewed_at ? <p>Revisada: {new Date(request.reviewed_at).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</p> : null}
                 {request.review_note ? <p className="specialty-prerequisite">Nota: {request.review_note}</p> : null}
