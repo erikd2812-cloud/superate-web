@@ -22,8 +22,8 @@ type Specialty = {
   id: number;
   name: string;
   prerequisite_name: string | null;
-  specialty_categories: { name: string } | null;
-  specialty_levels: { code: string } | null;
+  specialty_categories: { name: string }[];
+  specialty_levels: { code: string }[];
   request_status?: "pending" | "approved";
 };
 
@@ -195,11 +195,11 @@ export default async function AppHomePage({
                 <article className="specialty-card" key={specialty.id}>
                   <div className="specialty-card-top">
                     <span className="specialty-level">
-                      Nivel {specialty.specialty_levels?.code ?? "—"}
+                      Nivel {specialty.specialty_levels?.[0]?.code ?? "—"}
                     </span>
                   </div>
                   <h3>{specialty.name}</h3>
-                  <p>{specialty.specialty_categories?.name ?? "Sin categoría"}</p>
+                  <p>{specialty.specialty_categories?.[0]?.name ?? "Sin categoría"}</p>
                   {specialty.prerequisite_name ? (
                     <p className="specialty-prerequisite">
                       Requisito previo: {specialty.prerequisite_name}
