@@ -99,6 +99,9 @@ export default async function AppHomePage({
         </Link>
         <nav aria-label="Navegación principal">
           <Link className="catalog-reset" href="/app/solicitudes">Mis solicitudes</Link>
+          {email.toLowerCase() === "edavid021129@gmail.com" ? (
+            <Link className="catalog-reset" href="/admin/solicitudes">Administración</Link>
+          ) : null}
         </nav>
         <form action={signOut}>
           <button className="logout-button" type="submit">
