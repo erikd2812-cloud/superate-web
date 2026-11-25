@@ -137,3 +137,11 @@ h1 span { color: var(--green); }
   .catalog-filter-actions { grid-column: auto; }
   .specialty-grid { grid-template-columns: 1fr; }
 }
+
+
+.request-feedback { margin: 22px 0; padding: 15px 18px; border: 1px solid var(--line); border-radius: 9px; font-size: 13px; line-height: 1.6; }
+.request-success { border-color: rgba(89,190,130,.45); color: #a8e5bd; background: rgba(44,120,76,.12); }
+.request-error { border-color: rgba(240,165,43,.45); color: #f0c47a; background: rgba(170,100,20,.1); }
+.specialty-card form { margin-top: 16px; }
+.specialty-request-button { width: 100%; border: 1px solid rgba(240,165,43,.55); border-radius: 7px; padding: 10px 12px; color: var(--green); background: rgba(240,165,43,.08); font-size: 11px; font-weight: 700; cursor: pointer; }
+.specialty-request-button:hover { color: #111820; background: var(--green); }
