@@ -76,14 +76,17 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Provide isolated local Supabase bindings
+        run: |
+          cat > .dev.vars <<'EOF'
+          NEXT_PUBLIC_SUPABASE_URL="https://example.supabase.co"
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="sb_publishable_ci_placeholder"
+          EOF
+
       - name: Start Vite in the Cloudflare Workers runtime
         run: |
           npm run dev:vinext -- --host 127.0.0.1 > /tmp/vinext-runtime.log 2>&1 &
           echo $! > /tmp/vinext-runtime.pid
-        env:
-          CLOUDFLARE_INCLUDE_PROCESS_ENV: "true"
-          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
 
       - name: Wait for runtime and smoke-test auth routes
         run: |
