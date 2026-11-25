@@ -21,20 +21,13 @@ export async function reviewSpecialtyRequest(formData: FormData) {
 
   if (authError || !authData?.claims?.sub || email !== ADMIN_EMAIL) redirect("/app");
 
-  const { data, error } = await supabase
-    .from("specialty_requests")
-    .update({
-      status,
-      reviewed_at: new Date().toISOString(),
-      reviewed_by: authData.claims.sub,
-      review_note: reviewNote || null,
-    })
-    .eq("id", requestId)
-    .eq("status", "pending")
-    .select("id")
-    .maybeSingle();
+  const { error } = await supabase.rpc("review_specialty_request", {
+    p_request_id: requestId,
+    p_status: status,
+    p_review_note: reviewNote || null,
+  });
 
-  if (error || !data) redirect("/admin/solicitudes?result=conflict");
+  if (error) redirect("/admin/solicitudes?result=conflict");
 
   revalidatePath("/admin/solicitudes");
   revalidatePath("/app/solicitudes");
