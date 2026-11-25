@@ -39,7 +39,7 @@ No crear reglas definitivas para estos puntos hasta disponer de especificación:
 - Métodos de identificación e inicio de sesión.
 - Registro, aprobación, recuperación y desactivación de cuentas.
 - Nombres de roles, permisos y alcance de cada rol.
-- Campos y reglas del perfil.
+- Campos adicionales y reglas del perfil (el nombre de usuario visible se define en la sección 9).
 - Flujo, estados y autorizaciones de solicitudes.
 - Reglas de favoritos y especialidades completadas.
 - Registro y revocación de dispositivos y sesiones.
@@ -57,3 +57,14 @@ No hay un esquema previo que debamos preservar o asumir. La estructura se diseñ
 
 ## 8. Regla de implementación
 Cuando una regla no esté documentada, se registra como pendiente en vez de sustituirla por una suposición. Toda migración debe estar versionada en GitHub, revisada y probada antes de aplicarse al proyecto de producción.
+
+
+## 9. Identidad de cuenta y permisos de la administración (confirmado el 25 de noviembre de 2026)
+- El correo electrónico se utiliza para autenticación e identificación interna; no debe mostrarse como nombre de cuenta en la interfaz.
+- La interfaz mostrará el nombre de usuario establecido al crear la cuenta. En la implementación actual se lee desde los metadatos de Supabase Auth (username, user_name o name, en ese orden). Si falta, se muestra un texto neutro y nunca se sustituye por el correo.
+- La única cuenta administradora se identifica por el correo edavid021129@gmail.com. La cuenta no necesita que otra persona apruebe su registro, configuración ni permisos administrativos. No se creará ni invitará la cuenta sin autorización explícita del usuario.
+- La cuenta administradora también utiliza la aplicación como usuario normal y debe cumplir todos los requisitos previos de especialidades, sin excepciones.
+- Al marcar una especialidad como completada, la cuenta administradora obtiene acreditación automática solo si cumple los requisitos previos. No se crea una solicitud pendiente ni requiere aprobación de otra persona.
+- Para los usuarios normales, marcar una especialidad como completada crea una solicitud pendiente que debe revisar la administración.
+- La validación de requisitos previos y la diferencia entre administrador y usuario normal se aplica en Supabase, no solo en la interfaz.
+- La acreditación automática administrativa es una excepción al flujo de revisión, no una excepción a los requisitos académicos.
