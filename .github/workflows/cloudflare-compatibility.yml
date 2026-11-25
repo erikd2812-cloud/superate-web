@@ -56,13 +56,20 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Verify Supabase repository variables
+        run: |
+          test -n "$NEXT_PUBLIC_SUPABASE_URL" || { echo "Missing repository variable: NEXT_PUBLIC_SUPABASE_URL"; exit 1; }
+          test -n "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" || { echo "Missing repository variable: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"; exit 1; }
+          echo "Both Supabase public build variables are present."
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+
       - name: Build with vinext for Cloudflare
         run: npm run build:vinext
         env:
-          # These are public client credentials. Set repository Actions variables
-          # for a real Supabase build; placeholders keep isolated CI builds safe.
-          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL || 'https://example.supabase.co' }}
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_ci_placeholder' }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
 
   vinext-worker-runtime-smoke:
     runs-on: ubuntu-latest
