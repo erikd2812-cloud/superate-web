@@ -19,6 +19,7 @@ type Level = { id: number; code: string };
 type Specialty = {
   id: number;
   name: string;
+  prerequisite_name: string | null;
   specialty_categories: { name: string } | null;
   specialty_levels: { code: string } | null;
 };
@@ -53,7 +54,7 @@ export default async function AppHomePage({
   let specialtiesQuery = supabase
     .from("specialties")
     .select(
-      "id, name, specialty_categories(name), specialty_levels(code)",
+      "id, name, prerequisite_name, specialty_categories(name), specialty_levels(code)",
     )
     .order("name")
     .limit(1000);
@@ -172,6 +173,11 @@ export default async function AppHomePage({
                   </div>
                   <h3>{specialty.name}</h3>
                   <p>{specialty.specialty_categories?.name ?? "Sin categoría"}</p>
+                  {specialty.prerequisite_name ? (
+                    <p className="specialty-prerequisite">
+                      Requisito previo: {specialty.prerequisite_name}
+                    </p>
+                  ) : null}
                 </article>
               ))}
             </div>
