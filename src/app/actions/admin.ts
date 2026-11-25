@@ -19,7 +19,7 @@ export async function reviewSpecialtyRequest(formData: FormData) {
   const { data: authData, error: authError } = await supabase.auth.getClaims();
   const email = typeof authData?.claims?.email === "string" ? authData.claims.email.toLowerCase() : "";
 
-  if (authError || email !== ADMIN_EMAIL) redirect("/app");
+  if (authError || !authData?.claims?.sub || email !== ADMIN_EMAIL) redirect("/app");
 
   const { data, error } = await supabase
     .from("specialty_requests")
