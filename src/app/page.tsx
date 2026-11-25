@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 const foundations = [
   { number: "01", title: "Identidad propia", description: "Usuarios, perfiles y permisos administrados por esta plataforma." },
@@ -10,10 +11,10 @@ export default function HomePage() {
   return (
     <main className="shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="Supérate, inicio">
+        <Link className="brand" href="/" aria-label="Supérate, inicio">
           <Image src="/superate-logo.svg" alt="" width={30} height={54} priority className="brand-logo" />
           <span>supérate</span>
-        </a>
+        </Link>
         <span className="environment">PLATAFORMA WEB</span>
       </header>
 
@@ -26,7 +27,7 @@ export default function HomePage() {
             para descubrir especialidades, desarrollar habilidades y gestionar tu progreso.
           </p>
           <div className="hero-actions">
-            <a className="primary-action" href="/login">Acceder a Supérate</a>
+            <Link className="primary-action" href="/login">Acceder a Supérate</Link>
             <span className="secondary-action">Versión 0.1.0</span>
           </div>
         </div>
