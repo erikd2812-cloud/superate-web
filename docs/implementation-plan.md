@@ -72,3 +72,16 @@ Antes de implementar cada módulo se verificarán sus flujos, reglas, permisos, 
 
 ## Estado técnico
 La portada y las pantallas de acceso utilizan la identidad visual suministrada. La autenticación con correo y contraseña es provisional, no una especificación final. Aún requiere validación y configuración de Auth.
+
+
+## Actualización funcional — 25 de noviembre de 2026
+- [x] Separación entre correo de autenticación y nombre de usuario visible (metadatos de Supabase Auth).
+- [x] Cuenta administradora única identificada por edavid021129@gmail.com.
+- [x] La cuenta administradora no requiere aprobación para sus permisos o configuraciones.
+- [x] La cuenta administradora debe cumplir los requisitos previos igual que cualquier usuario.
+- [x] La cuenta administradora acredita automáticamente una especialidad al marcarla como completada, siempre que cumpla los requisitos previos.
+- [x] Las cuentas normales mantienen el flujo de solicitud pendiente y aprobación administrativa.
+- [x] La regla se aplica en la función segura de Supabase; la interfaz refleja el estado.
+- [ ] Confirmar la CI de los últimos cambios.
+- [ ] Crear/invitar la cuenta administradora cuando el usuario lo autorice.
+- [ ] Probar con una cuenta normal y la cuenta administradora real, incluidos casos con y sin requisitos previos.
