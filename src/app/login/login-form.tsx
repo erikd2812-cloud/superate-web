@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
 import { signIn, type AuthActionState } from "@/app/actions/auth";
 
 const initialState: AuthActionState = {};
@@ -35,6 +36,7 @@ export function LoginForm() {
       <button className="login-submit" type="submit" disabled={pending}>
         {pending ? "Comprobando…" : "Iniciar sesión"}
       </button>
+      <p className="form-note"><Link href="/forgot-password">¿Olvidaste tu contraseña?</Link></p>
       <p className="form-note">
         El acceso se habilitará para las cuentas autorizadas por la administración de Supérate.
       </p>
