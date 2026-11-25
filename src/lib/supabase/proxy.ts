@@ -21,13 +21,18 @@ export async function updateSession(request: NextRequest) {
         cookiesToSet.forEach(({ name, value, options }) => {
           response.cookies.set(name, value, options);
         });
-
       },
     },
   });
 
   // Validates the JWT and refreshes the session when needed.
   await supabase.auth.getClaims();
+
+  // This app runs behind a CDN. Never allow responses that may contain
+  // user-specific content or refreshed auth cookies to be stored/shared.
+  response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("Expires", "0");
+  response.headers.set("Pragma", "no-cache");
 
   return response;
 }
