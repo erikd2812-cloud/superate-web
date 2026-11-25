@@ -109,7 +109,16 @@ jobs:
             exit 1
           fi
 
-          echo "Cloudflare Workers runtime smoke tests passed: /login=200, /auth/callback=307."
+          for path in /app /app/solicitudes /admin/solicitudes; do
+            status=$(curl --silent --output /dev/null --write-out "%{http_code}" --max-time 15 "http://127.0.0.1:3001$path")
+            if [ "$status" != "307" ]; then
+              echo "Expected unauthenticated $path to redirect (307); got $status."
+              cat /tmp/vinext-runtime.log
+              exit 1
+            fi
+          done
+
+          echo "Cloudflare Workers runtime smoke tests passed: /login=200, /auth/callback=307, and all protected pages redirect anonymous visitors (307)."
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
