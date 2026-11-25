@@ -1,0 +1,32 @@
+name: Cloudflare compatibility check
+
+on:
+  push:
+    branches: [cloudflare-migration]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: superate-web-cloudflare-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  vinext-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install existing project dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Check vinext compatibility
+        run: npx --yes vinext check
