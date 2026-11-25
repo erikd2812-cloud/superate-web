@@ -8,35 +8,175 @@ export const metadata = {
   title: "Mi espacio",
 };
 
-export default async function AppHomePage() {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.getClaims();
+type SearchParams = Promise<{
+  q?: string;
+  category?: string;
+  level?: string;
+}>;
 
-  if (error || !data?.claims) {
+type Category = { id: number; name: string };
+type Level = { id: number; code: string };
+type Specialty = {
+  id: number;
+  name: string;
+  specialty_categories: { name: string } | null;
+  specialty_levels: { code: string } | null;
+};
+
+export default async function AppHomePage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const supabase = await createClient();
+  const { data: authData, error: authError } = await supabase.auth.getClaims();
+
+  if (authError || !authData?.claims) {
     redirect("/login");
   }
 
-  const email = typeof data.claims.email === "string" ? data.claims.email : "Cuenta activa";
+  const email =
+    typeof authData.claims.email === "string"
+      ? authData.claims.email
+      : "Cuenta activa";
+
+  const params = await searchParams;
+  const query = params.q?.trim() ?? "";
+  const selectedCategory = params.category ?? "";
+  const selectedLevel = params.level ?? "";
+
+  const [categoriesResult, levelsResult] = await Promise.all([
+    supabase.from("specialty_categories").select("id, name").order("sort_order"),
+    supabase.from("specialty_levels").select("id, code").order("sort_order"),
+  ]);
+
+  let specialtiesQuery = supabase
+    .from("specialties")
+    .select(
+      "id, name, specialty_categories(name), specialty_levels(code)",
+    )
+    .order("name")
+    .limit(1000);
+
+  if (query) specialtiesQuery = specialtiesQuery.ilike("name", `%${query}%`);
+  if (selectedCategory) {
+    specialtiesQuery = specialtiesQuery.eq("category_id", Number(selectedCategory));
+  }
+  if (selectedLevel) {
+    specialtiesQuery = specialtiesQuery.eq("level_id", Number(selectedLevel));
+  }
+
+  const specialtiesResult = await specialtiesQuery;
+  const categories = (categoriesResult.data ?? []) as Category[];
+  const levels = (levelsResult.data ?? []) as Level[];
+  const specialties = (specialtiesResult.data ?? []) as Specialty[];
 
   return (
     <main className="shell">
       <header className="topbar">
         <Link className="brand" href="/">
-          <Image src="/superate-logo.svg" alt="" width={30} height={54} className="brand-logo" priority />
+          <Image
+            src="/superate-logo.svg"
+            alt=""
+            width={30}
+            height={54}
+            className="brand-logo"
+            priority
+          />
           <span>supérate</span>
         </Link>
         <form action={signOut}>
-          <button className="logout-button" type="submit">Cerrar sesión</button>
+          <button className="logout-button" type="submit">
+            Cerrar sesión
+          </button>
         </form>
       </header>
-      <section className="workspace">
-        <p className="eyebrow"><span className="status-dot" /> SESIÓN AUTENTICADA</p>
+
+      <section className="workspace catalog-workspace">
+        <p className="eyebrow">
+          <span className="status-dot" /> SESIÓN AUTENTICADA
+        </p>
         <h1>Tu espacio<br /><span>Supérate.</span></h1>
-        <p className="intro">Has iniciado sesión como {email}. Estamos preparando los módulos de la plataforma.</p>
-        <div className="workspace-panel">
-          <h2>Próximamente</h2>
-          <p>El catálogo de especialidades y las herramientas de gestión se habilitarán cuando terminemos de definir sus datos y permisos.</p>
-        </div>
+        <p className="intro">
+          Has iniciado sesión como {email}. Explora el catálogo de especialidades
+          y encuentra lo que quieres aprender.
+        </p>
+
+        <section className="catalog-section" aria-labelledby="catalog-title">
+          <div className="catalog-heading">
+            <div>
+              <p className="eyebrow">CATÁLOGO</p>
+              <h2 id="catalog-title">Especialidades</h2>
+            </div>
+            <span className="catalog-count">
+              {specialtiesResult.error ? "—" : specialties.length} resultados
+            </span>
+          </div>
+
+          <form className="catalog-filters" action="/app" method="get">
+            <label className="catalog-search">
+              <span>Buscar especialidad</span>
+              <input
+                type="search"
+                name="q"
+                placeholder="Escribe un nombre..."
+                defaultValue={query}
+              />
+            </label>
+            <label>
+              <span>Categoría</span>
+              <select name="category" defaultValue={selectedCategory}>
+                <option value="">Todas</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>Nivel</span>
+              <select name="level" defaultValue={selectedLevel}>
+                <option value="">Todos</option>
+                {levels.map((level) => (
+                  <option key={level.id} value={level.id}>
+                    {level.code}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="catalog-filter-actions">
+              <button className="login-submit" type="submit">Filtrar</button>
+              <Link className="catalog-reset" href="/app">Limpiar</Link>
+            </div>
+          </form>
+
+          {specialtiesResult.error || categoriesResult.error || levelsResult.error ? (
+            <div className="workspace-panel">
+              <h3>No se pudo cargar el catálogo</h3>
+              <p>Comprueba la conexión de Supabase y vuelve a intentarlo.</p>
+            </div>
+          ) : specialties.length === 0 ? (
+            <div className="workspace-panel">
+              <h3>No hay resultados</h3>
+              <p>Prueba con otro nombre, categoría o nivel.</p>
+            </div>
+          ) : (
+            <div className="specialty-grid">
+              {specialties.map((specialty) => (
+                <article className="specialty-card" key={specialty.id}>
+                  <div className="specialty-card-top">
+                    <span className="specialty-level">
+                      Nivel {specialty.specialty_levels?.code ?? "—"}
+                    </span>
+                  </div>
+                  <h3>{specialty.name}</h3>
+                  <p>{specialty.specialty_categories?.name ?? "Sin categoría"}</p>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
       </section>
     </main>
   );
