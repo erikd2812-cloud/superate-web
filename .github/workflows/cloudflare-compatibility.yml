@@ -59,8 +59,10 @@ jobs:
       - name: Build with vinext for Cloudflare
         run: npm run build:vinext
         env:
-          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+          # These are public client credentials. Set repository Actions variables
+          # for a real Supabase build; placeholders keep isolated CI builds safe.
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL || 'https://example.supabase.co' }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_ci_placeholder' }}
 
   vinext-worker-runtime-smoke:
     runs-on: ubuntu-latest
