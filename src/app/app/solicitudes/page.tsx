@@ -26,6 +26,9 @@ export default async function MyRequestsPage() {
 
   if (authError || !authData?.claims?.sub) redirect("/login");
 
+  const email = typeof authData.claims.email === "string" ? authData.claims.email.toLowerCase() : "";
+  const isAdmin = email === "edavid021129@gmail.com";
+
   const { data, error } = await supabase
     .from("specialty_requests")
     .select("id, status, submitted_at, reviewed_at, review_note, specialties(name)")
@@ -44,8 +47,8 @@ export default async function MyRequestsPage() {
       </header>
       <section className="workspace catalog-workspace">
         <p className="eyebrow">SEGUIMIENTO</p>
-        <h1>Mis solicitudes.</h1>
-        <p className="intro">Consulta el estado de las especialidades que has solicitado.</p>
+        <h1>{isAdmin ? "Mis especialidades." : "Mis solicitudes."}</h1>
+        <p className="intro">{isAdmin ? "Aquí aparecen las especialidades que has marcado como completadas y que cumplen sus requisitos previos." : "Consulta el estado de las especialidades que has solicitado."}</p>
         {error ? (
           <div className="workspace-panel">
             <h2>No se pudieron cargar tus solicitudes</h2>
@@ -54,7 +57,7 @@ export default async function MyRequestsPage() {
         ) : requests.length === 0 ? (
           <div className="workspace-panel">
             <h2>Aún no tienes solicitudes</h2>
-            <p>Cuando solicites una especialidad, podrás seguir aquí su revisión.</p>
+            <p>{isAdmin ? "Cuando marques una especialidad como completada y cumplas sus requisitos previos, aparecerá aquí acreditada." : "Cuando solicites una especialidad, podrás seguir aquí su revisión."}</p>
             <Link className="primary-action" href="/app">Explorar especialidades</Link>
           </div>
         ) : (
