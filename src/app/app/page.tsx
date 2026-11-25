@@ -41,8 +41,16 @@ export default async function AppHomePage({
 
   const email =
     typeof authData.claims.email === "string"
-      ? authData.claims.email
-      : "Cuenta activa";
+      ? authData.claims.email.toLowerCase()
+      : "";
+  const isAdmin = email === "edavid021129@gmail.com";
+  const { data: userData } = await supabase.auth.getUser();
+  const metadata = userData.user?.user_metadata ?? {};
+  const accountName =
+    (typeof metadata.username === "string" && metadata.username.trim()) ||
+    (typeof metadata.user_name === "string" && metadata.user_name.trim()) ||
+    (typeof metadata.name === "string" && metadata.name.trim()) ||
+    "Tu cuenta";
 
   const params = await searchParams;
   const query = params.q?.trim() ?? "";
@@ -99,7 +107,7 @@ export default async function AppHomePage({
         </Link>
         <nav aria-label="Navegación principal">
           <Link className="catalog-reset" href="/app/solicitudes">Mis solicitudes</Link>
-          {email.toLowerCase() === "edavid021129@gmail.com" ? (
+          {isAdmin ? (
             <Link className="catalog-reset" href="/admin/solicitudes">Administración</Link>
           ) : null}
         </nav>
@@ -116,13 +124,14 @@ export default async function AppHomePage({
         </p>
         <h1>Tu espacio<br /><span>Supérate.</span></h1>
         <p className="intro">
-          Has iniciado sesión como {email}. Explora el catálogo de especialidades
+          Has iniciado sesión como {accountName}. Explora el catálogo de especialidades
           y encuentra lo que quieres aprender.
         </p>
 
         {requestStatus ? (
           <div className={`request-feedback ${requestStatus === "submitted" ? "request-success" : "request-error"}`} role="status">
             {requestStatus === "submitted" ? "Solicitud enviada. Quedará pendiente de revisión." : null}
+            {requestStatus === "completed" ? "Especialidad marcada como completada y acreditada automáticamente." : null}
             {requestStatus === "prerequisite" ? "No puedes solicitar esta especialidad: primero debes tener acreditado su requisito previo." : null}
             {requestStatus === "duplicate" ? "Ya existe una solicitud pendiente o una acreditación para esta especialidad." : null}
             {requestStatus === "invalid" ? "La especialidad seleccionada no es válida." : null}
@@ -207,7 +216,7 @@ export default async function AppHomePage({
                   ) : null}
                   <form action={submitSpecialtyRequest}>
                     <input type="hidden" name="specialty_id" value={specialty.id} />
-                    <button className="specialty-request-button" type="submit" disabled={Boolean(specialty.request_status)}>{specialty.request_status === "approved" ? "Especialidad acreditada" : specialty.request_status === "pending" ? "Solicitud pendiente" : "Solicitar especialidad"}</button>
+                    <button className="specialty-request-button" type="submit" disabled={Boolean(specialty.request_status)}>{specialty.request_status === "approved" ? "Especialidad acreditada" : specialty.request_status === "pending" ? "Solicitud pendiente" : isAdmin ? "Marcar como completada" : "Solicitar especialidad"}</button>
                   </form>
                 </article>
               ))}
