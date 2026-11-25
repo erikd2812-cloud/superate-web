@@ -1,0 +1,86 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { reviewSpecialtyRequest } from "@/app/actions/admin";
+
+export const metadata = { title: "Administración de solicitudes" };
+
+type RequestRow = {
+  id: number;
+  user_id: string;
+  specialty_id: number;
+  status: "pending" | "approved" | "rejected" | "cancelled";
+  submitted_at: string;
+  specialties: { name: string } | null;
+};
+
+export default async function AdminRequestsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ result?: string }>;
+}) {
+  const supabase = await createClient();
+  const { data: authData, error: authError } = await supabase.auth.getClaims();
+  const email = typeof authData?.claims?.email === "string" ? authData.claims.email.toLowerCase() : "";
+
+  if (authError || !authData?.claims?.sub) redirect("/login");
+  if (email !== "edavid021129@gmail.com") redirect("/app");
+
+  const [{ data, error }, params] = await Promise.all([
+    supabase
+      .from("specialty_requests")
+      .select("id, user_id, specialty_id, status, submitted_at, specialties(name)")
+      .order("submitted_at", { ascending: false })
+      .limit(200),
+    searchParams,
+  ]);
+
+  const requests = (data ?? []) as RequestRow[];
+
+  return (
+    <main className="shell">
+      <header className="topbar">
+        <Link className="brand" href="/app"><span>supérate</span></Link>
+        <nav aria-label="Navegación principal">
+          <Link className="catalog-reset" href="/app">Catálogo</Link>
+          <Link className="catalog-reset" href="/app/solicitudes">Mis solicitudes</Link>
+        </nav>
+      </header>
+      <section className="workspace catalog-workspace">
+        <p className="eyebrow">PANEL DE ADMINISTRACIÓN</p>
+        <h1>Revisión de solicitudes.</h1>
+        <p className="intro">Solo la cuenta administrativa autorizada puede aprobar o rechazar solicitudes.</p>
+        {params.result === "reviewed" ? <p className="request-feedback request-success" role="status">La solicitud fue revisada.</p> : null}
+        {params.result === "conflict" ? <p className="request-feedback request-error" role="alert">La solicitud ya no está pendiente o no pudo actualizarse.</p> : null}
+        {params.result === "invalid" ? <p className="request-feedback request-error" role="alert">Los datos enviados no son válidos.</p> : null}
+        {error ? (
+          <div className="workspace-panel"><h2>No se pudieron cargar las solicitudes</h2><p>Comprueba la conexión con Supabase.</p></div>
+        ) : requests.length === 0 ? (
+          <div className="workspace-panel"><h2>No hay solicitudes</h2><p>Las nuevas solicitudes aparecerán aquí.</p></div>
+        ) : (
+          <div className="specialty-grid">
+            {requests.map((request) => (
+              <article className="specialty-card" key={request.id}>
+                <span className="specialty-level">{request.status === "pending" ? "Pendiente" : request.status === "approved" ? "Aprobada" : request.status === "rejected" ? "Rechazada" : "Cancelada"}</span>
+                <h2>{request.specialties?.name ?? "Especialidad"}</h2>
+                <p>Usuario: <code>{request.user_id}</code></p>
+                <p>Solicitud #{request.id} · {new Date(request.submitted_at).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</p>
+                {request.status === "pending" ? (
+                  <form action={reviewSpecialtyRequest} className="login-form">
+                    <input type="hidden" name="request_id" value={request.id} />
+                    <label htmlFor={`note-${request.id}`}>Observación (opcional)</label>
+                    <textarea id={`note-${request.id}`} name="review_note" rows={2} maxLength={1000} placeholder="Escribe una observación para el solicitante..." />
+                    <div className="catalog-filter-actions">
+                      <button className="specialty-request-button" type="submit" name="status" value="approved">Aprobar</button>
+                      <button className="logout-button" type="submit" name="status" value="rejected">Rechazar</button>
+                    </div>
+                  </form>
+                ) : null}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}
