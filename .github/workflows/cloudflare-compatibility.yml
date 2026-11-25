@@ -1,4 +1,4 @@
-name: Cloudflare compatibility check
+name: Cloudflare compatibility and build checks
 
 on:
   push:
@@ -24,11 +24,23 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install existing project dependencies
-        run: npm install --no-audit --no-fund
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
 
       - name: Check vinext compatibility
         run: npx --yes vinext check
+
+      - name: TypeScript type check
+        run: npm run typecheck
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+
+      - name: ESLint
+        run: npm run lint
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
 
   vinext-cloudflare-build:
     runs-on: ubuntu-latest
@@ -41,11 +53,8 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install existing project dependencies
-        run: npm install --no-audit --no-fund
-
-      - name: Initialize isolated Cloudflare build configuration
-        run: npx --yes vinext init --platform=cloudflare --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
 
       - name: Build with vinext for Cloudflare
         run: npm run build:vinext
