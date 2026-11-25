@@ -1,0 +1,40 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+export async function submitSpecialtyRequest(formData: FormData) {
+  const rawId = String(formData.get("specialty_id") ?? "");
+  const specialtyId = Number(rawId);
+
+  if (!Number.isSafeInteger(specialtyId) || specialtyId <= 0) {
+    redirect("/app?request=invalid");
+  }
+
+  const supabase = await createClient();
+  const { data: authData, error: authError } = await supabase.auth.getClaims();
+
+  if (authError || !authData?.claims) {
+    redirect("/login");
+  }
+
+  const { error } = await supabase.rpc("submit_specialty_request", {
+    p_specialty_id: specialtyId,
+  });
+
+  revalidatePath("/app");
+
+  if (error) {
+    const message = error.message.toLowerCase();
+    if (message.includes("requisito previo")) {
+      redirect("/app?request=prerequisite");
+    }
+    if (message.includes("ya existe")) {
+      redirect("/app?request=duplicate");
+    }
+    redirect("/app?request=error");
+  }
+
+  redirect("/app?request=submitted");
+}
