@@ -12,6 +12,8 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      NEXT_PUBLIC_SUPABASE_URL: bindings.secret(),
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: bindings.secret(),
     },
   }),
 });
