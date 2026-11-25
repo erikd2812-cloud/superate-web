@@ -89,6 +89,9 @@ export default async function AppHomePage({
           />
           <span>supérate</span>
         </Link>
+        <nav aria-label="Navegación principal">
+          <Link className="catalog-reset" href="/app/solicitudes">Mis solicitudes</Link>
+        </nav>
         <form action={signOut}>
           <button className="logout-button" type="submit">
             Cerrar sesión
