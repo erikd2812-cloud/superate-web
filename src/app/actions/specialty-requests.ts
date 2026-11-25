@@ -19,6 +19,9 @@ export async function submitSpecialtyRequest(formData: FormData) {
     redirect("/login");
   }
 
+  const email = typeof authData.claims.email === "string" ? authData.claims.email.toLowerCase() : "";
+  const isAdmin = email === "edavid021129@gmail.com";
+
   const { error } = await supabase.rpc("submit_specialty_request", {
     p_specialty_id: specialtyId,
   });
@@ -36,5 +39,5 @@ export async function submitSpecialtyRequest(formData: FormData) {
     redirect("/app?request=error");
   }
 
-  redirect("/app?request=submitted");
+  redirect(isAdmin ? "/app?request=completed" : "/app?request=submitted");
 }
