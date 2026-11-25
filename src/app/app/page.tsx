@@ -24,6 +24,7 @@ type Specialty = {
   prerequisite_name: string | null;
   specialty_categories: { name: string } | null;
   specialty_levels: { code: string } | null;
+  request_status?: "pending" | "approved";
 };
 
 export default async function AppHomePage({
@@ -49,9 +50,10 @@ export default async function AppHomePage({
   const selectedLevel = params.level ?? "";
   const requestStatus = params.request ?? "";
 
-  const [categoriesResult, levelsResult] = await Promise.all([
+  const [categoriesResult, levelsResult, userRequestsResult] = await Promise.all([
     supabase.from("specialty_categories").select("id, name").order("sort_order"),
     supabase.from("specialty_levels").select("id, code").order("sort_order"),
+    supabase.from("specialty_requests").select("specialty_id, status").eq("user_id", authData.claims.sub).in("status", ["pending", "approved"]),
   ]);
 
   let specialtiesQuery = supabase
@@ -73,7 +75,13 @@ export default async function AppHomePage({
   const specialtiesResult = await specialtiesQuery;
   const categories = (categoriesResult.data ?? []) as Category[];
   const levels = (levelsResult.data ?? []) as Level[];
-  const specialties = (specialtiesResult.data ?? []) as Specialty[];
+  const requestedSpecialties = new Map(
+    (userRequestsResult.data ?? []).map((request) => [request.specialty_id, request.status as "pending" | "approved"]),
+  );
+  const specialties = ((specialtiesResult.data ?? []) as Specialty[]).map((specialty) => ({
+    ...specialty,
+    request_status: requestedSpecialties.get(specialty.id),
+  }));
 
   return (
     <main className="shell">
@@ -168,7 +176,7 @@ export default async function AppHomePage({
             </div>
           </form>
 
-          {specialtiesResult.error || categoriesResult.error || levelsResult.error ? (
+          {specialtiesResult.error || categoriesResult.error || levelsResult.error || userRequestsResult.error ? (
             <div className="workspace-panel">
               <h3>No se pudo cargar el catálogo</h3>
               <p>Comprueba la conexión de Supabase y vuelve a intentarlo.</p>
@@ -196,7 +204,7 @@ export default async function AppHomePage({
                   ) : null}
                   <form action={submitSpecialtyRequest}>
                     <input type="hidden" name="specialty_id" value={specialty.id} />
-                    <button className="specialty-request-button" type="submit">Solicitar especialidad</button>
+                    <button className="specialty-request-button" type="submit" disabled={Boolean(specialty.request_status)}>{specialty.request_status === "approved" ? "Especialidad acreditada" : specialty.request_status === "pending" ? "Solicitud pendiente" : "Solicitar especialidad"}</button>
                   </form>
                 </article>
               ))}
