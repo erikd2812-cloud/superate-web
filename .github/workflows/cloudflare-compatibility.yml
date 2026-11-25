@@ -29,3 +29,26 @@ jobs:
 
       - name: Check vinext compatibility
         run: npx --yes vinext check
+
+  vinext-cloudflare-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install existing project dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Initialize isolated Cloudflare build configuration
+        run: npx --yes vinext init --platform=cloudflare --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender
+
+      - name: Build with vinext for Cloudflare
+        run: npm run build:vinext
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
