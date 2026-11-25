@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions/auth";
+import { submitSpecialtyRequest } from "@/app/actions/specialty-requests";
 
 export const metadata = {
   title: "Mi espacio",
@@ -12,6 +13,7 @@ type SearchParams = Promise<{
   q?: string;
   category?: string;
   level?: string;
+  request?: string;
 }>;
 
 type Category = { id: number; name: string };
@@ -45,6 +47,7 @@ export default async function AppHomePage({
   const query = params.q?.trim() ?? "";
   const selectedCategory = params.category ?? "";
   const selectedLevel = params.level ?? "";
+  const requestStatus = params.request ?? "";
 
   const [categoriesResult, levelsResult] = await Promise.all([
     supabase.from("specialty_categories").select("id, name").order("sort_order"),
@@ -102,6 +105,16 @@ export default async function AppHomePage({
           Has iniciado sesión como {email}. Explora el catálogo de especialidades
           y encuentra lo que quieres aprender.
         </p>
+
+        {requestStatus ? (
+          <div className={`request-feedback ${requestStatus === "submitted" ? "request-success" : "request-error"}`} role="status">
+            {requestStatus === "submitted" ? "Solicitud enviada. Quedará pendiente de revisión." : null}
+            {requestStatus === "prerequisite" ? "No puedes solicitar esta especialidad: primero debes tener acreditado su requisito previo." : null}
+            {requestStatus === "duplicate" ? "Ya existe una solicitud pendiente o una acreditación para esta especialidad." : null}
+            {requestStatus === "invalid" ? "La especialidad seleccionada no es válida." : null}
+            {requestStatus === "error" ? "No se pudo enviar la solicitud. Inténtalo de nuevo." : null}
+          </div>
+        ) : null}
 
         <section className="catalog-section" aria-labelledby="catalog-title">
           <div className="catalog-heading">
@@ -178,6 +191,10 @@ export default async function AppHomePage({
                       Requisito previo: {specialty.prerequisite_name}
                     </p>
                   ) : null}
+                  <form action={submitSpecialtyRequest}>
+                    <input type="hidden" name="specialty_id" value={specialty.id} />
+                    <button className="specialty-request-button" type="submit">Solicitar especialidad</button>
+                  </form>
                 </article>
               ))}
             </div>
