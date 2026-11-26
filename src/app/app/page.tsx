@@ -1,8 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "@/app/actions/auth";
 import { submitSpecialtyRequest } from "@/app/actions/specialty-requests";
 
 export const metadata = {
@@ -96,33 +94,6 @@ export default async function AppHomePage({
 
   return (
     <main className="shell">
-      <header className="topbar">
-        <Link className="brand" href="/">
-          <Image
-            src="/superate-logo.svg"
-            alt=""
-            width={30}
-            height={54}
-            className="brand-logo"
-            priority
-          />
-          <span>supérate</span>
-        </Link>
-        <nav aria-label="Navegación principal">
-          <Link className="catalog-reset" href="/app/solicitudes">Mis solicitudes</Link>
-          {isAdmin ? (
-            <>
-              <Link className="catalog-reset" href="/admin/usuarios">Usuarios</Link>
-              <Link className="catalog-reset" href="/admin/solicitudes">Administración</Link>
-            </>
-          ) : null}
-        </nav>
-        <form action={signOut}>
-          <button className="logout-button" type="submit">
-            Cerrar sesión
-          </button>
-        </form>
-      </header>
 
       <section className="workspace catalog-workspace">
         <p className="eyebrow">
