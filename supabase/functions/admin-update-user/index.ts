@@ -62,9 +62,9 @@ Deno.serve(async (req: Request) => {
     const birthDate = String(body.birth_date ?? "");
     const countryCode = String(body.country_code ?? "");
     const phoneNumber = String(body.phone_number ?? "").replace(/[\s()-]/g, "");
-    const newPassword = body.new_password === undefined ? "" : String(body.new_password);
+    const newPassword = body.new_password === undefined ? "" : String(body.new_password);\n    const username = String(body.username ?? "").trim().toLowerCase();
 
-    if (!/^[0-9a-f-]{36}$/i.test(userId)) return Response.json({ error: "INVALID_USER" }, { status: 400, headers });
+    if (!/^[0-9a-f-]{36}$/i.test(userId)) return Response.json({ error: "INVALID_USER" }, { status: 400, headers });\n    if (!/^[a-z0-9_]{3,20}$/.test(username)) return Response.json({ error: "INVALID_USERNAME" }, { status: 400, headers });
     if (displayName.length < 5 || displayName.length > 100 || displayName.split(/\s+/).length < 2) return Response.json({ error: "INVALID_NAME" }, { status: 400, headers });
     if (!/^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} ._'’-]{1,39}$/u.test(publicName)) return Response.json({ error: "INVALID_PUBLIC_NAME" }, { status: 400, headers });
     const date = new Date(`${birthDate}T00:00:00Z`);
@@ -87,7 +87,7 @@ Deno.serve(async (req: Request) => {
       country_code: countryCode,
       phone_number: phoneNumber,
     }).eq("user_id", userId);
-    if (profileError) return Response.json({ error: "PROFILE_UPDATE_FAILED" }, { status: 400, headers });
+    if (profileError) {\n      if (profileError.code === "23505") return Response.json({ error: "USERNAME_TAKEN" }, { status: 409, headers });\n      return Response.json({ error: "PROFILE_UPDATE_FAILED" }, { status: 400, headers });\n    }\n    if (newPassword) {\n      const { error } = await admin.auth.admin.updateUserById(userId, { password: newPassword });\n      if (error) return Response.json({ error: "PASSWORD_UPDATE_FAILED_PROFILE_SAVED" }, { status: 400, headers });\n    }
 
     return Response.json({ success: true }, { headers: { ...headers, "Cache-Control": "no-store" } });
   } catch {
