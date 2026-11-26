@@ -31,7 +31,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <p className="eyebrow">PERFIL PRIVADO</p>
         <h1>Mi cuenta.</h1>
         <p className="intro">Gestiona tu identificador y consulta tus datos personales. Esta información solo es visible para ti y la administración.</p>
-        {params.result && messages[params.result] ? <p className={params.result === "saved" ? "request-feedback request-success" : "form-error"} role="status">{messages[params.result]}</p> : null}
+        {params.result && messages[params.result] ? <p className={params.result === "saved" || params.result === "public_name_saved" ? "request-feedback request-success" : "form-error"} role="status">{messages[params.result]}</p> : null}
         <div className="workspace-panel account-details">
           <p><span>Nombre completo</span><strong>{access.display_name || "No especificado"}</strong></p>
           <p><span>Correo electrónico</span><strong>{access.email || "—"}</strong></p>
