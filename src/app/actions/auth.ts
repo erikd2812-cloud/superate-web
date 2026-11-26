@@ -8,6 +8,7 @@ export type AuthActionState = { error?: string };
 
 const SITE_ORIGIN = "https://superate-web.edavid021129.workers.dev";
 const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/;
+const PUBLIC_NAME_PATTERN = /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} ._'’-]{1,39}$/u;
 const COUNTRY_CODES = new Set(["+1","+34","+52","+53","+54","+55","+56","+57","+58","+591","+593","+502","+503","+504","+505","+506","+507","+51","+44"]);
 
 export async function signIn(_previousState: AuthActionState, formData: FormData): Promise<AuthActionState> {
@@ -75,6 +76,7 @@ export async function signIn(_previousState: AuthActionState, formData: FormData
 
 export async function registerAccount(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim().slice(0, 100);
+  const publicName = String(formData.get("public_name") ?? "").trim().replace(/\s+/g, " ");
   const username = String(formData.get("username") ?? "").trim().toLowerCase();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const birthDate = String(formData.get("birth_date") ?? "");
@@ -83,7 +85,7 @@ export async function registerAccount(formData: FormData) {
   const password = String(formData.get("password") ?? "");
   const confirmation = String(formData.get("confirm_password") ?? "");
 
-  if (name.length < 5 || !email || !/^\S+@\S+\.\S+$/.test(email) || !USERNAME_PATTERN.test(username)) redirect("/register?result=invalid");
+  if (name.length < 5 || !PUBLIC_NAME_PATTERN.test(publicName) || !email || !/^\S+@\S+\.\S+$/.test(email) || !USERNAME_PATTERN.test(username)) redirect("/register?result=invalid");
   if (!COUNTRY_CODES.has(countryCode) || !/^\d{6,14}$/.test(phoneNumber)) redirect("/register?result=phone");
   const date = new Date(`${birthDate}T00:00:00Z`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0,10) !== birthDate || date > new Date()) redirect("/register?result=birthdate");
@@ -95,7 +97,7 @@ export async function registerAccount(formData: FormData) {
     email,
     password,
     options: {
-      data: { name, username, birth_date: birthDate, country_code: countryCode, phone_number: phoneNumber },
+      data: { name, public_name: publicName, username, birth_date: birthDate, country_code: countryCode, phone_number: phoneNumber },
       emailRedirectTo: `${SITE_ORIGIN}/auth/callback?next=/pending`,
     },
   });
