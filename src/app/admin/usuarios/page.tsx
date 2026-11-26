@@ -8,6 +8,7 @@ type AccessRequest = {
   user_id: string;
   email: string | null;
   display_name: string | null;
+  public_name: string | null;
   username: string | null;
   birth_date: string | null;
   country_code: string | null;
@@ -35,7 +36,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
   if (email !== "edavid021129@gmail.com") redirect("/app");
 
   const [{ data, error }, { data: completed }, params] = await Promise.all([
-    supabase.from("user_access").select("user_id,email,display_name,username,birth_date,country_code,phone_number,status,created_at").order("created_at", { ascending: false }).limit(300),
+    supabase.from("user_access").select("user_id,email,display_name,public_name,username,birth_date,country_code,phone_number,status,created_at").order("created_at", { ascending: false }).limit(300),
     supabase.from("specialty_requests").select("user_id,specialties(name)").eq("status", "approved").limit(3000),
     searchParams,
   ]);
@@ -64,6 +65,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                 <article className="specialty-card" key={request.user_id}>
                   <span className="specialty-level">{request.status === "pending" ? "Pendiente" : request.status === "approved" ? "Aprobada" : "Rechazada"}</span>
                   <h2>{request.display_name || "Usuario"}</h2>
+                  <p><strong>Nombre público:</strong> {request.public_name || "Sin configurar"}</p>
                   <p><strong>Usuario:</strong> @{request.username || "Sin configurar"}</p>
                   <p><strong>Correo:</strong> {request.email || "—"}</p>
                   <p><strong>Fecha de nacimiento:</strong> {request.birth_date || "—"} ({calculateAge(request.birth_date)})</p>
