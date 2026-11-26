@@ -22,10 +22,16 @@ export async function signIn(_previousState: AuthActionState, formData: FormData
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: "No se pudo iniciar sesión. Comprueba el correo y la contraseña. Si no recuerdas la contraseña, utiliza «¿Olvidaste tu contraseña?»." };
 
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+  if (claimsError || !claimsData?.claims?.sub) {
+    await supabase.auth.signOut();
+    return { error: "No se pudo verificar tu sesión. Inténtalo de nuevo." };
+  }
+
   const { data: access, error: accessError } = await supabase
     .from("user_access")
     .select("status")
-    .eq("user_id", (await supabase.auth.getClaims()).data?.claims?.sub ?? "")
+    .eq("user_id", claimsData.claims.sub)
     .maybeSingle();
 
   if (accessError || !access) {
