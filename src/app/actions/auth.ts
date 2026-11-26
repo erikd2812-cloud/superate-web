@@ -6,8 +6,6 @@ import { createClient } from "@/lib/supabase/server";
 
 export type AuthActionState = { error?: string };
 
-const ADMIN_EMAIL = "edavid021129@gmail.com";
-
 async function getSiteOrigin() {
   const headerStore = await headers();
   return process.env.NEXT_PUBLIC_SITE_URL
@@ -27,6 +25,7 @@ export async function signIn(_previousState: AuthActionState, formData: FormData
   const { data: access, error: accessError } = await supabase
     .from("user_access")
     .select("status")
+    .eq("user_id", (await supabase.auth.getClaims()).data?.claims?.sub ?? "")
     .maybeSingle();
 
   if (accessError || !access) {
