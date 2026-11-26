@@ -2,9 +2,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 
-export async function generateMetadata({ params }: { params: Promise<{ username: string }> }) {
-  const { username } = await params;
-  return { title: `Perfil de @${username} · Supérate`, robots: { index: false, follow: false } };
+export async function generateMetadata() {
+  return { title: "Perfil público · Supérate", robots: { index: false, follow: false } };
 }
 
 export default async function PublicUserPage({ params }: { params: Promise<{ username: string }> }) {
@@ -19,7 +18,6 @@ export default async function PublicUserPage({ params }: { params: Promise<{ use
       <section className="auth-card">
         <p className="eyebrow">PERFIL PÚBLICO</p>
         <h1>{displayName}</h1>
-        <p className="auth-intro">@{username.toLowerCase()}</p>
       </section>
     </main>
   );
