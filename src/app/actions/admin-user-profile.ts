@@ -11,9 +11,9 @@ export async function updateAdminUser(formData: FormData) {
   const birthDate = String(formData.get("birth_date") ?? "");
   const countryCode = String(formData.get("country_code") ?? "");
   const phoneNumber = String(formData.get("phone_number") ?? "").replace(/[\s()-]/g, "");
-  const password = String(formData.get("new_password") ?? "");
+  const password = String(formData.get("new_password") ?? "");\n  const username = String(formData.get("username") ?? "").trim().toLowerCase();
 
-  if (!/^[0-9a-f-]{36}$/i.test(userId)) redirect("/admin/usuarios?error=invalid");
+  if (!/^[0-9a-f-]{36}$/i.test(userId)) redirect("/admin/usuarios?error=invalid");\n  if (!/^[a-z0-9_]{3,20}$/.test(username)) redirect(`/admin/usuarios/${userId}?error=username`);
   if (displayName.length < 5 || displayName.split(/\s+/).length < 2 || displayName.length > 100) redirect(`/admin/usuarios/${userId}?error=name`);
   if (!/^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} ._'’-]{1,39}$/u.test(publicName)) redirect(`/admin/usuarios/${userId}?error=public_name`);
   const date = new Date(`${birthDate}T00:00:00Z`);
@@ -35,7 +35,7 @@ export async function updateAdminUser(formData: FormData) {
       apikey: publishableKey,
       Authorization: `Bearer ${accessToken}`,
     },
-    body: JSON.stringify({ user_id: userId, display_name: displayName, public_name: publicName, birth_date: birthDate, country_code: countryCode, phone_number: phoneNumber, ...(password ? { new_password: password } : {}) }),
+    body: JSON.stringify({ user_id: userId, display_name: displayName, public_name: publicName, birth_date: birthDate, country_code: countryCode, phone_number: phoneNumber, username, ...(password ? { new_password: password } : {}) }),
     cache: "no-store",
   });
   if (!response.ok) {
