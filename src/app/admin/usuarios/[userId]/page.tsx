@@ -40,7 +40,7 @@ function calculateAge(dateValue: string | null) {
 
 const errorMessages: Record<string, string> = {
   name: "Revisa el nombre completo. Debe incluir al menos nombre y apellido.",
-  public_name: "El nombre público no tiene un formato válido.",
+  public_name: "El nombre público no tiene un formato válido.",\n  username: "El username debe tener entre 3 y 20 caracteres: letras minúsculas, números o guion bajo.",\n  INVALID_USERNAME: "El username no tiene un formato válido.",\n  USERNAME_TAKEN: "Ese username ya está en uso. Elige otro.",\n  PASSWORD_UPDATE_FAILED_PROFILE_SAVED: "El perfil se guardó, pero no se pudo actualizar la contraseña.",
   birth_date: "Introduce una fecha de nacimiento válida.",
   password: "La contraseña nueva debe tener al menos 8 caracteres.",
   INVALID_PHONE: "El teléfono no coincide con el formato esperado para el país seleccionado.",
@@ -110,11 +110,11 @@ export default async function AdminUserDetailPage({ params, searchParams }: {
         <section className="workspace-panel admin-edit-panel">
           <p className="eyebrow">SOLO ADMINISTRACIÓN</p>
           <h2>Editar datos de la cuenta</h2>
-          <p>Estos cambios también están disponibles para tu propia cuenta de administrador. El correo, el username y el estado de aprobación no se modifican aquí.</p>
+          <p>Estos cambios también están disponibles para tu propia cuenta de administrador. El correo y el estado de aprobación no se modifican aquí. El username también es administrado exclusivamente por ti.</p>
           <form action={updateAdminUser} className="admin-user-edit-form">
             <input type="hidden" name="user_id" value={user.user_id} />
             <label>Nombre completo<input name="display_name" required minLength={5} maxLength={100} defaultValue={user.display_name ?? ""} autoComplete="name" /></label>
-            <label>Nombre público<input name="public_name" required maxLength={40} defaultValue={user.public_name ?? ""} /></label>
+            <label>Nombre de usuario<input name="username" required minLength={3} maxLength={20} pattern="[a-z0-9_]{3,20}" defaultValue={user.username ?? ""} autoComplete="off" /><span className="admin-edit-hint">3–20 caracteres: letras minúsculas, números y guion bajo. Debe ser único.</span></label>\n            <label>Nombre público<input name="public_name" required maxLength={40} defaultValue={user.public_name ?? ""} /></label>
             <label>Fecha de nacimiento<input name="birth_date" type="date" required max={new Date().toISOString().slice(0, 10)} defaultValue={user.birth_date ?? ""} /></label>
             <label>Código de país<select name="country_code" required defaultValue={user.country_code ?? "+53"}>{countries.map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select></label>
             <label>Teléfono móvil<input name="phone_number" required inputMode="numeric" defaultValue={user.phone_number ?? ""} placeholder="Número sin código de país" /></label>
