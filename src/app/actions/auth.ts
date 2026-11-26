@@ -3,10 +3,10 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
+import { getSiteOrigin } from "@/lib/site-origin";
 
 export type AuthActionState = { error?: string };
 
-const SITE_ORIGIN = "https://superate-web.edavid021129.workers.dev";
 const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/;
 const PUBLIC_NAME_PATTERN = /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} ._'’-]{1,39}$/u;
 const PHONE_RULES: Record<string, { lengths: number[]; prefix: RegExp }> = {
@@ -116,13 +116,14 @@ export async function registerAccount(formData: FormData) {
   if (password.length < 8) redirect("/register?result=weak");
   if (password !== confirmation) redirect("/register?result=mismatch");
 
+  const origin = await getSiteOrigin();
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
     email,
     password,
     options: {
       data: { name, public_name: publicName, username, birth_date: birthDate, country_code: countryCode, phone_number: phoneNumber },
-      emailRedirectTo: `${SITE_ORIGIN}/auth/callback?next=/pending`,
+      emailRedirectTo: `${origin}/auth/callback?next=/pending`,
     },
   });
 
@@ -144,9 +145,10 @@ export async function signOut() {
 export async function requestPasswordReset(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (!email || !/^\S+@\S+\.\S+$/.test(email)) redirect("/forgot-password?result=invalid");
+  const origin = await getSiteOrigin();
   const supabase = await createClient();
   await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${SITE_ORIGIN}/auth/callback?next=/reset-password`,
+    redirectTo: `${origin}/auth/callback?next=/reset-password`,
   });
   redirect("/forgot-password?result=sent");
 }
