@@ -1,0 +1,52 @@
+name: Supérate Web production deployment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: superate-web-production
+  cancel-in-progress: false
+
+jobs:
+  deploy-production:
+    if: github.ref == 'refs/heads/feature/usernames'
+    runs-on: ubuntu-latest
+    env:
+      CF_SEND_TELEMETRY: "false"
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+    steps:
+      - name: Checkout selected release branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: TypeScript validation
+        run: npm run typecheck
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Build Cloudflare Worker
+        run: npx cf build
+
+      - name: Validate production package without publishing
+        run: npx cf deploy --prebuilt --mode production --dry-run --tag 1.0.32 --message "Supérate Web 1.0.32"
+
+      - name: Deploy version 1.0.32 to production
+        run: npx cf deploy --prebuilt --mode production --tag 1.0.32 --message "Supérate Web 1.0.32"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+      - name: Verify production homepage
+        run: curl --fail --silent --show-error --retry 10 --retry-delay 5 https://superate-web.edavid021129.workers.dev/ -o /dev/null
