@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { signOut } from "@/app/actions/auth";
 import { redirect } from "next/navigation";
 
 export const metadata = { title: "Cuenta pendiente" };
@@ -17,7 +18,7 @@ export default async function PendingPage() {
         <p className="eyebrow">SOLICITUD RECIBIDA</p>
         <h1>Acceso pendiente.</h1>
         <p className="auth-intro">Tu correo ya fue confirmado. La administración debe aprobar tu cuenta antes de que puedas entrar al espacio de aprendizaje. Puedes cerrar esta página; tu solicitud seguirá registrada.</p>
-        <form action="/auth/signout" method="post"><button className="login-submit" type="submit">Cerrar sesión</button></form>
+        <form action={signOut}><button className="login-submit" type="submit">Cerrar sesión</button></form>
       </section>
     </main>
   );
