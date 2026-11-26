@@ -55,7 +55,7 @@ export default function SidebarNav({ isAdmin, completedCount }: Props) {
       {open ? <button className="sidebar-backdrop" aria-label="Cerrar menú" onClick={close}/> : null}
       <aside className={`app-sidebar ${open ? "sidebar-open" : ""}`}>
         <Link href="/app" className="sidebar-brand" onClick={close}>
-          <img src="/superate-logo.svg" alt="" width="30" height="54"/>
+          <img src="/superate-logo.png" alt="Supérate" width="42" height="42"/>
           <span>supérate</span>
         </Link>
         <div className="sidebar-divider"/>
