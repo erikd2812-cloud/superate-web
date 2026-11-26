@@ -78,9 +78,9 @@ export default async function AdminRequestsPage({
         )}
         {totalPages > 1 ? (
           <nav className="catalog-filter-actions" aria-label="Paginación de solicitudes">
-            {page > 1 ? <a className="logout-button" href={`/admin/solicitudes?page=${page - 1}`}>Anterior</a> : null}
+            {page > 1 ? <Link className="logout-button" href={`/admin/solicitudes?page=${page - 1}`}>Anterior</Link> : null}
             <span>Página {page} de {totalPages} · {count ?? 0} solicitudes</span>
-            {page < totalPages ? <a className="specialty-request-button" href={`/admin/solicitudes?page=${page + 1}`}>Siguiente</a> : null}
+            {page < totalPages ? <Link className="specialty-request-button" href={`/admin/solicitudes?page=${page + 1}`}>Siguiente</Link> : null}
           </nav>
         ) : <p className="intro">{count ?? 0} solicitudes registradas.</p>}
       </section>
