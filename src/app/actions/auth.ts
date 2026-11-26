@@ -1,15 +1,15 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthActionState = { error?: string };
 
+// Canonical public origin: never derive auth links from a local/dev host header.
+const SITE_ORIGIN = "https://superate-web.edavid021129.workers.dev";
+
 async function getSiteOrigin() {
-  const headerStore = await headers();
-  return process.env.NEXT_PUBLIC_SITE_URL
-    || `${headerStore.get("x-forwarded-proto") ?? "https"}://${headerStore.get("x-forwarded-host") ?? headerStore.get("host") ?? ""}`;
+  return SITE_ORIGIN;
 }
 
 export async function signIn(_previousState: AuthActionState, formData: FormData): Promise<AuthActionState> {
