@@ -111,8 +111,10 @@ export default async function AppHomePage({
         <nav aria-label="Navegación principal">
           <Link className="catalog-reset" href="/app/solicitudes">Mis solicitudes</Link>
           {isAdmin ? (
-            <Link className="catalog-reset" href="/admin/usuarios">Usuarios</Link>
-            <Link className="catalog-reset" href="/admin/solicitudes">Administración</Link>
+            <>
+              <Link className="catalog-reset" href="/admin/usuarios">Usuarios</Link>
+              <Link className="catalog-reset" href="/admin/solicitudes">Administración</Link>
+            </>
           ) : null}
         </nav>
         <form action={signOut}>
