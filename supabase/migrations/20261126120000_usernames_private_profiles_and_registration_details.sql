@@ -14,7 +14,7 @@ alter table public.user_access
     check (username is null or username ~ '^[a-z0-9_]{3,20}$'),
   drop constraint if exists user_access_country_code_format,
   add constraint user_access_country_code_format
-    check (country_code is null or country_code ~ '^\\+[1-9][0-9]{0,2}$'),
+    check (country_code is null or country_code ~ '^\+[1-9][0-9]{0,2}$'),
   drop constraint if exists user_access_phone_number_format,
   add constraint user_access_phone_number_format
     check (phone_number is null or phone_number ~ '^[0-9]{6,14}$');
