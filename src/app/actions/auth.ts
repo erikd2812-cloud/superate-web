@@ -9,7 +9,31 @@ export type AuthActionState = { error?: string };
 const SITE_ORIGIN = "https://superate-web.edavid021129.workers.dev";
 const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/;
 const PUBLIC_NAME_PATTERN = /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} ._'’-]{1,39}$/u;
-const COUNTRY_CODES = new Set(["+1","+34","+52","+53","+54","+55","+56","+57","+58","+591","+593","+502","+503","+504","+505","+506","+507","+51","+44"]);
+const PHONE_RULES: Record<string, { lengths: number[]; prefix: RegExp }> = {
+  "+1": { lengths: [10], prefix: /^[2-9]\\d{2}[2-9]\\d{6}$/ },
+  "+34": { lengths: [9], prefix: /^[67]\\d{8}$/ },
+  "+52": { lengths: [10], prefix: /^[2-9]\\d{9}$/ },
+  "+53": { lengths: [8], prefix: /^5\\d{7}$/ },
+  "+54": { lengths: [10, 11], prefix: /^[1-9]\\d{9,10}$/ },
+  "+55": { lengths: [11], prefix: /^\\d{2}9\\d{8}$/ },
+  "+56": { lengths: [9], prefix: /^9\\d{8}$/ },
+  "+57": { lengths: [10], prefix: /^3\\d{9}$/ },
+  "+58": { lengths: [10], prefix: /^4\\d{9}$/ },
+  "+591": { lengths: [8], prefix: /^[67]\\d{7}$/ },
+  "+593": { lengths: [9], prefix: /^9\\d{8}$/ },
+  "+502": { lengths: [8], prefix: /^[3-9]\\d{7}$/ },
+  "+503": { lengths: [8], prefix: /^[67]\\d{7}$/ },
+  "+504": { lengths: [8], prefix: /^[3789]\\d{7}$/ },
+  "+505": { lengths: [8], prefix: /^[578]\\d{7}$/ },
+  "+506": { lengths: [8], prefix: /^[678]\\d{7}$/ },
+  "+507": { lengths: [8], prefix: /^6\\d{7}$/ },
+  "+51": { lengths: [9], prefix: /^9\\d{8}$/ },
+  "+44": { lengths: [10], prefix: /^7\\d{9}$/ },
+};
+function isValidMobilePhone(countryCode: string, phoneNumber: string) {
+  const rule = PHONE_RULES[countryCode];
+  return Boolean(rule && rule.lengths.includes(phoneNumber.length) && rule.prefix.test(phoneNumber));
+}
 
 export async function signIn(_previousState: AuthActionState, formData: FormData): Promise<AuthActionState> {
   const identifier = String(formData.get("identifier") ?? "").trim();
@@ -85,7 +109,7 @@ export async function registerAccount(formData: FormData) {
   const password = String(formData.get("password") ?? "");
   const confirmation = String(formData.get("confirm_password") ?? "");
 
-  if (name.length < 5 || !PUBLIC_NAME_PATTERN.test(publicName) || !email || !/^\S+@\S+\.\S+$/.test(email) || !USERNAME_PATTERN.test(username)) redirect("/register?result=invalid");
+  if (name.length < 5 || name.split(/\\s+/).length < 2 || !PUBLIC_NAME_PATTERN.test(publicName) || !email || !/^\S+@\S+\.\S+$/.test(email) || !USERNAME_PATTERN.test(username)) redirect("/register?result=invalid");
   if (!COUNTRY_CODES.has(countryCode) || !/^\d{6,14}$/.test(phoneNumber)) redirect("/register?result=phone");
   const date = new Date(`${birthDate}T00:00:00Z`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0,10) !== birthDate || date > new Date()) redirect("/register?result=birthdate");
