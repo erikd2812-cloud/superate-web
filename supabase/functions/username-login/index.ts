@@ -24,7 +24,7 @@ Deno.serve(async (req: Request) => {
     const { data: account, error: lookupError } = await admin
       .from("user_access")
       .select("email,status")
-      .ilike("username", username)
+      .eq("username", username)
       .maybeSingle();
 
     if (lookupError || !account?.email) {
