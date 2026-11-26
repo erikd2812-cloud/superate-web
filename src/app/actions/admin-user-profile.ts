@@ -6,18 +6,18 @@ import { getSupabasePublicEnv } from "@/lib/supabase/env";
 
 export async function updateAdminUser(formData: FormData) {
   const userId = String(formData.get("user_id") ?? "");
-  const displayName = String(formData.get("display_name") ?? "").trim().replace(/\\s+/g, " ");
-  const publicName = String(formData.get("public_name") ?? "").trim().replace(/\\s+/g, " ");
+  const displayName = String(formData.get("display_name") ?? "").trim().replace(/\s+/g, " ");
+  const publicName = String(formData.get("public_name") ?? "").trim().replace(/\s+/g, " ");
   const birthDate = String(formData.get("birth_date") ?? "");
   const countryCode = String(formData.get("country_code") ?? "");
-  const phoneNumber = String(formData.get("phone_number") ?? "").replace(/[\\s()-]/g, "");
+  const phoneNumber = String(formData.get("phone_number") ?? "").replace(/[\s()-]/g, "");
   const password = String(formData.get("new_password") ?? "");
 
   if (!/^[0-9a-f-]{36}$/i.test(userId)) redirect("/admin/usuarios?error=invalid");
-  if (displayName.length < 5 || displayName.split(/\\s+/).length < 2 || displayName.length > 100) redirect(`/admin/usuarios/${userId}?error=name`);
-  if (!/^[\\p{L}\\p{M}\\p{N}][\\p{L}\\p{M}\\p{N} ._'’-]{1,39}$/u.test(publicName)) redirect(`/admin/usuarios/${userId}?error=public_name`);
+  if (displayName.length < 5 || displayName.split(/\s+/).length < 2 || displayName.length > 100) redirect(`/admin/usuarios/${userId}?error=name`);
+  if (!/^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} ._'’-]{1,39}$/u.test(publicName)) redirect(`/admin/usuarios/${userId}?error=public_name`);
   const date = new Date(`${birthDate}T00:00:00Z`);
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(birthDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== birthDate || date > new Date()) redirect(`/admin/usuarios/${userId}?error=birth_date`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== birthDate || date > new Date()) redirect(`/admin/usuarios/${userId}?error=birth_date`);
   if (password && password.length < 8) redirect(`/admin/usuarios/${userId}?error=password`);
 
   const supabase = await createClient();
