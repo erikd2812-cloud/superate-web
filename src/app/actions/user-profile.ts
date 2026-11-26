@@ -20,10 +20,10 @@ export async function saveUsername(formData: FormData) {
 }
 
 
-const PUBLIC_NAME_PATTERN = /^[\\p{L}\\p{M}\\p{N}][\\p{L}\\p{M}\\p{N} ._'’-]{1,39}$/u;
+const PUBLIC_NAME_PATTERN = /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} ._'’-]{1,39}$/u;
 
 export async function savePublicName(formData: FormData) {
-  const publicName = String(formData.get("public_name") ?? "").trim().replace(/\\s+/g, " ");
+  const publicName = String(formData.get("public_name") ?? "").trim().replace(/\s+/g, " ");
   if (!PUBLIC_NAME_PATTERN.test(publicName)) redirect("/app/cuenta?result=public_name_invalid");
   const supabase = await createClient();
   const { data: auth, error: authError } = await supabase.auth.getClaims();
