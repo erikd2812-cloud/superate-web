@@ -19,7 +19,7 @@ type UserRecord = {
 type ApprovedSpecialty = {
   id: number;
   submitted_at: string;
-  specialties: { name: string }[] | null;
+  specialties: { name: string } | null;
 };
 
 function calculateAge(dateValue: string | null) {
@@ -87,7 +87,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
               {specialties.map((item) => (
                 <article className="specialty-card" key={item.id}>
                   <span className="specialty-level">Aprobada</span>
-                  <h3>{item.specialties?.[0]?.name ?? "Especialidad"}</h3>
+                  <h3>{item.specialties?.name ?? "Especialidad"}</h3>
                   <p>Acreditada el {new Date(item.submitted_at).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</p>
                 </article>
               ))}
