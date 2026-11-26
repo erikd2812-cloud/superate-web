@@ -19,7 +19,7 @@ type UserRecord = {
 type ApprovedSpecialty = {
   id: number;
   submitted_at: string;
-  specialties: { name: string }[] | null;
+  specialty_id: number;
 };
 
 function calculateAge(dateValue: string | null) {
@@ -44,12 +44,17 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
 
   const [{ data: userData, error: userError }, { data: specialtyData, error: specialtyError }] = await Promise.all([
     supabase.from("user_access").select("user_id,email,display_name,public_name,username,birth_date,country_code,phone_number,status,created_at").eq("user_id", userId).maybeSingle(),
-    supabase.from("specialty_requests").select("id,submitted_at,specialties(name)").eq("user_id", userId).eq("status", "approved").order("submitted_at", { ascending: false }),
+    supabase.from("specialty_requests").select("id,submitted_at,specialty_id").eq("user_id", userId).eq("status", "approved").order("submitted_at", { ascending: false }),
   ]);
   if (userError || !userData) notFound();
 
   const user = userData as UserRecord;
   const specialties = (specialtyData ?? []) as ApprovedSpecialty[];
+  const specialtyIds = [...new Set(specialties.map((item) => item.specialty_id))];
+  const { data: specialtyNamesData, error: specialtyNamesError } = specialtyIds.length
+    ? await supabase.from("specialties").select("id,name").in("id", specialtyIds)
+    : { data: [] as { id: number; name: string }[], error: null };
+  const specialtyNames = new Map(((specialtyNamesData ?? []) as { id: number; name: string }[]).map((item) => [item.id, item.name]));
 
   return (
     <main className="shell">
@@ -76,9 +81,9 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
         <section className="catalog-section">
           <div className="catalog-heading">
             <div><p className="eyebrow">ACREDITACIONES</p><h2>Especialidades completadas</h2></div>
-            <span className="catalog-count">{specialtyError ? "—" : specialties.length} completadas</span>
+            <span className="catalog-count">{specialtyError || specialtyNamesError ? "—" : specialties.length} completadas</span>
           </div>
-          {specialtyError ? (
+          {specialtyError || specialtyNamesError ? (
             <div className="workspace-panel"><p>No se pudo cargar el historial de especialidades.</p></div>
           ) : specialties.length === 0 ? (
             <div className="workspace-panel"><p>Este usuario todavía no tiene especialidades aprobadas.</p></div>
@@ -87,7 +92,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
               {specialties.map((item) => (
                 <article className="specialty-card" key={item.id}>
                   <span className="specialty-level">Aprobada</span>
-                  <h3>{item.specialties?.[0]?.name ?? "Especialidad"}</h3>
+                  <h3>{specialtyNames.get(item.specialty_id) ?? `Especialidad #${item.specialty_id}`}</h3>
                   <p>Acreditada el {new Date(item.submitted_at).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</p>
                 </article>
               ))}
