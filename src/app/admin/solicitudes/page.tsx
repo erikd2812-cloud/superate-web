@@ -11,7 +11,7 @@ type RequestRow = {
   specialty_id: number;
   status: "pending" | "approved" | "rejected" | "cancelled";
   submitted_at: string;
-  specialties: { name: string }[];
+  specialties: { name: string } | null;
 };
 type Applicant = { user_id: string; username: string | null; display_name: string | null };
 
@@ -68,7 +68,7 @@ export default async function AdminRequestsPage({
               return (
                 <article className="specialty-card" key={request.id}>
                   <span className="specialty-level">{request.status === "pending" ? "Pendiente" : request.status === "approved" ? "Aprobada" : request.status === "rejected" ? "Rechazada" : "Cancelada"}</span>
-                  <h2>{request.specialties?.[0]?.name ?? "Especialidad"}</h2>
+                  <h2>{request.specialties?.name ?? "Especialidad"}</h2>
                   <p>Solicitante: <strong>{applicantLabel}</strong></p>
                   <p>Solicitud #{request.id} · {new Date(request.submitted_at).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</p>
                   {request.status === "pending" ? (
