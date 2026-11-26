@@ -1,6 +1,7 @@
 import { bindings, defineConfig, defineWorker } from "cf/config";
 
 export default defineConfig(({ isPreview }) => ({
+  accountId: "ad2546f293dd02c53e9ad54130ef1bc4",
   worker: defineWorker({
     name: "superate-web",
     entrypoint: "vinext/server/fetch-handler",
