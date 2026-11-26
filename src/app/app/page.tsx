@@ -39,6 +39,9 @@ export default async function AppHomePage({
     redirect("/login");
   }
 
+  const { data: accessData } = await supabase.from("user_access").select("status").eq("user_id", authData.claims.sub).maybeSingle();
+  if (accessData?.status !== "approved") redirect("/pending");
+
   const email =
     typeof authData.claims.email === "string"
       ? authData.claims.email.toLowerCase()
@@ -108,6 +111,7 @@ export default async function AppHomePage({
         <nav aria-label="Navegación principal">
           <Link className="catalog-reset" href="/app/solicitudes">Mis solicitudes</Link>
           {isAdmin ? (
+            <Link className="catalog-reset" href="/admin/usuarios">Usuarios</Link>
             <Link className="catalog-reset" href="/admin/solicitudes">Administración</Link>
           ) : null}
         </nav>
