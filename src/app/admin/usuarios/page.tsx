@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { reviewUserAccess } from "@/app/actions/user-access";
@@ -28,20 +29,41 @@ function calculateAge(dateValue: string | null) {
   return age >= 0 ? `${age} años` : "—";
 }
 
-export default async function AdminUsersPage({ searchParams }: { searchParams: Promise<{ result?: string }> }) {
+export default async function AdminUsersPage({ searchParams }: { searchParams: Promise<{ result?: string; page?: string }> }) {
   const supabase = await createClient();
   const { data: authData, error: authError } = await supabase.auth.getClaims();
   const email = typeof authData?.claims?.email === "string" ? authData.claims.email.toLowerCase() : "";
   if (authError || !authData?.claims?.sub) redirect("/login");
   if (email !== "edavid021129@gmail.com") redirect("/app");
 
-  const [{ data, error }, { data: completed }, params] = await Promise.all([
-    supabase.from("user_access").select("user_id,email,display_name,public_name,username,birth_date,country_code,phone_number,status,created_at").order("created_at", { ascending: false }).limit(300),
-    supabase.from("specialty_requests").select("user_id,specialties(name)").eq("status", "approved").limit(3000),
-    searchParams,
-  ]);
+  const params = await searchParams;
+  const requestedPage = Number.parseInt(params.page ?? "1", 10);
+  const pageSize = 50;
+  const page = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const { data, error, count } = await supabase
+    .from("user_access")
+    .select("user_id,email,display_name,public_name,username,birth_date,country_code,phone_number,status,created_at", { count: "exact" })
+    .order("created_at", { ascending: false })
+    .range((page - 1) * pageSize, page * pageSize - 1);
   const requests = (data ?? []) as AccessRequest[];
-  const completions = (completed ?? []) as Completion[];
+  const totalPages = Math.max(1, Math.ceil((count ?? 0) / pageSize));
+  if (page > totalPages) redirect(`/admin/usuarios?page=${totalPages}`);
+
+  const completions: Completion[] = [];
+  if (requests.length > 0) {
+    const userIds = requests.map((request) => request.user_id);
+    for (let offset = 0; ; offset += 1000) {
+      const { data: batch, error: completionError } = await supabase
+        .from("specialty_requests")
+        .select("user_id,specialties(name)")
+        .in("user_id", userIds)
+        .eq("status", "approved")
+        .range(offset, offset + 999);
+      if (completionError) break;
+      completions.push(...((batch ?? []) as Completion[]));
+      if (!batch || batch.length < 1000) break;
+    }
+  }
   const completedByUser = new Map<string, string[]>();
   for (const item of completions) {
     const name = item.specialties?.[0]?.name;
@@ -89,6 +111,13 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
             })}
           </div>
         )}
+        {totalPages > 1 ? (
+          <nav className="catalog-filter-actions" aria-label="Paginación de usuarios">
+            {page > 1 ? <Link className="logout-button" href={`/admin/usuarios?page=${page - 1}`}>Anterior</Link> : null}
+            <span>Página {page} de {totalPages} · {count ?? 0} cuentas</span>
+            {page < totalPages ? <Link className="specialty-request-button" href={`/admin/usuarios?page=${page + 1}`}>Siguiente</Link> : null}
+          </nav>
+        ) : <p className="intro">{count ?? 0} cuentas registradas.</p>}
       </section>
     </main>
   );
