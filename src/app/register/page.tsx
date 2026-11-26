@@ -4,7 +4,7 @@ import { registerAccount } from "@/app/actions/auth";
 export const metadata = { title: "Crear cuenta" };
 
 const messages: Record<string, string> = {
-  invalid: "Comprueba tu nombre completo, nombre de usuario y correo electrónico.",
+  invalid: "Comprueba tu nombre completo, nombre público, nombre de usuario y correo electrónico.",
   username_taken: "Ese nombre de usuario ya está ocupado. Elige otro.",
   phone: "Comprueba el código de país y el número de teléfono.",
   birthdate: "Introduce una fecha de nacimiento válida.",
@@ -31,8 +31,12 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
         {params.result && messages[params.result] ? <p className="form-error" role="alert">{messages[params.result]}</p> : null}
         {params.result !== "sent" ? (
           <form action={registerAccount} className="login-form">
-            <label htmlFor="name">Nombre completo (nombres y apellidos)</label>
+            <label htmlFor="name">Nombre completo (privado)</label>
             <input id="name" name="name" type="text" autoComplete="name" maxLength={100} required />
+            <small className="form-note">Tu nombre real. Solo tú y la administración podrán verlo.</small>
+            <label htmlFor="public_name">Nombre público</label>
+            <input id="public_name" name="public_name" type="text" autoComplete="nickname" minLength={2} maxLength={40} placeholder="Cómo quieres aparecer en Supérate" required />
+            <small className="form-note">Este nombre aparecerá en tu perfil público. No tiene que ser tu nombre legal.</small>
             <label htmlFor="username">Nombre de usuario único</label>
             <input id="username" name="username" type="text" autoComplete="username" minLength={3} maxLength={20} pattern="[A-Za-z0-9_]{3,20}" placeholder="ej. erik_d" required />
             <small className="form-note">3–20 caracteres. Solo letras sin acentos, números y guion bajo. No puede repetirse.</small>
