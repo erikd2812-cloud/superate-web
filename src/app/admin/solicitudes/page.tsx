@@ -16,7 +16,7 @@ type RequestRow = {
 export default async function AdminRequestsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ result?: string }>;
+  searchParams: Promise<{ result?: string; page?: string }>;
 }) {
   const supabase = await createClient();
   const { data: authData, error: authError } = await supabase.auth.getClaims();
@@ -25,16 +25,20 @@ export default async function AdminRequestsPage({
   if (authError || !authData?.claims?.sub) redirect("/login");
   if (email !== "edavid021129@gmail.com") redirect("/app");
 
-  const [{ data, error }, params] = await Promise.all([
-    supabase
-      .from("specialty_requests")
-      .select("id, user_id, specialty_id, status, submitted_at, specialties(name)")
-      .order("submitted_at", { ascending: false })
-      .limit(200),
-    searchParams,
-  ]);
+  const params = await searchParams;
+  const requestedPage = Number.parseInt(params.page ?? "1", 10);
+  const pageSize = 50;
+  const page = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const { data, error, count } = await supabase
+    .from("specialty_requests")
+    .select("id, user_id, specialty_id, status, submitted_at, specialties(name)", { count: "exact" })
+    .order("submitted_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range((page - 1) * pageSize, page * pageSize - 1);
 
   const requests = (data ?? []) as RequestRow[];
+  const totalPages = Math.max(1, Math.ceil((count ?? 0) / pageSize));
+  if (page > totalPages) redirect(`/admin/solicitudes?page=${totalPages}`);
 
   return (
     <main className="shell">
@@ -72,6 +76,13 @@ export default async function AdminRequestsPage({
             ))}
           </div>
         )}
+        {totalPages > 1 ? (
+          <nav className="catalog-filter-actions" aria-label="Paginación de solicitudes">
+            {page > 1 ? <a className="logout-button" href={`/admin/solicitudes?page=${page - 1}`}>Anterior</a> : null}
+            <span>Página {page} de {totalPages} · {count ?? 0} solicitudes</span>
+            {page < totalPages ? <a className="specialty-request-button" href={`/admin/solicitudes?page=${page + 1}`}>Siguiente</a> : null}
+          </nav>
+        ) : <p className="intro">{count ?? 0} solicitudes registradas.</p>}
       </section>
     </main>
   );
