@@ -110,7 +110,7 @@ export async function registerAccount(formData: FormData) {
   const confirmation = String(formData.get("confirm_password") ?? "");
 
   if (name.length < 5 || name.split(/\s+/).length < 2 || !PUBLIC_NAME_PATTERN.test(publicName) || !email || !/^\S+@\S+\.\S+$/.test(email) || !USERNAME_PATTERN.test(username)) redirect("/register?result=invalid");
-  if (!COUNTRY_CODES.has(countryCode) || !/^\d{6,14}$/.test(phoneNumber)) redirect("/register?result=phone");
+  if (!isValidMobilePhone(countryCode, phoneNumber)) redirect("/register?result=phone");
   const date = new Date(`${birthDate}T00:00:00Z`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0,10) !== birthDate || date > new Date()) redirect("/register?result=birthdate");
   if (password.length < 8) redirect("/register?result=weak");
