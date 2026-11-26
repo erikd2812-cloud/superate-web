@@ -42,12 +42,6 @@ export default async function MyRequestsPage() {
 
   return (
     <main className="shell">
-      <header className="topbar">
-        <Link className="brand" href="/"><span>supérate</span></Link>
-        <nav aria-label="Navegación principal">
-          <Link className="catalog-reset" href="/app">Catálogo</Link>
-        </nav>
-      </header>
       <section className="workspace catalog-workspace">
         <p className="eyebrow">SEGUIMIENTO</p>
         <h1>{isAdmin ? "Mis especialidades." : "Mis solicitudes."}</h1>
