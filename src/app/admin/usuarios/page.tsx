@@ -16,7 +16,7 @@ type AccessRequest = {
   status: "pending" | "approved" | "rejected";
   created_at: string;
 };
-type Completion = { user_id: string; specialties: { name: string }[] | null };
+type Completion = { user_id: string; specialties: { name: string } | null };
 
 function calculateAge(dateValue: string | null) {
   if (!dateValue) return "—";
@@ -44,7 +44,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
   const completions = (completed ?? []) as Completion[];
   const completedByUser = new Map<string, string[]>();
   for (const item of completions) {
-    const name = item.specialties?.[0]?.name;
+    const name = item.specialties?.name;
     if (name) completedByUser.set(item.user_id, [...(completedByUser.get(item.user_id) ?? []), name]);
   }
 
