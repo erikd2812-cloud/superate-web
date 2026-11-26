@@ -7,7 +7,7 @@
 - Producción: https://superate-web.edavid021129.workers.dev
 - Proyecto Supabase utilizado: `stzziwphennkzqhsenlo`
 
-El Preview aísla el código y la configuración del Worker, pero no tiene una base Supabase separada. Cuando se habilite la conexión, utilizará el proyecto Supabase existente. Por tanto, las pruebas de registro y solicitudes escribirán datos en esa base compartida.
+El Preview aísla el código y la configuración del Worker, pero no tiene una base Supabase separada. Actualmente utiliza el proyecto Supabase existente. Por tanto, las pruebas de registro y solicitudes escribirán datos en esa base compartida.
 
 ## Configuración de Preview
 
