@@ -58,6 +58,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
         .select("user_id,specialties(name)")
         .in("user_id", userIds)
         .eq("status", "approved")
+        .order("id", { ascending: true })
         .range(offset, offset + 999);
       if (completionError) break;
       completions.push(...((batch ?? []) as Completion[]));
