@@ -25,15 +25,20 @@ Antes de probar confirmación de correo o recuperación de contraseña, Supabase
 
 La URL canónica del sitio de producción debe permanecer como Site URL.
 
-## Condiciones previas para pruebas funcionales
+## Estado al 26 de noviembre de 2026
 
-No iniciar pruebas de registro hasta que:
-1. Las migraciones pendientes estén autorizadas y aplicadas al proyecto Supabase.
-2. La Edge Function `username-login` esté desplegada con verificación JWT desactivada únicamente para este endpoint público, según `supabase/config.toml`.
-3. La URL de redirección de Preview esté permitida en Supabase Auth.
-4. El último build de Cloudflare Preview y la validación de GitHub Actions hayan terminado correctamente.
+- Las cinco migraciones de esta rama ya están aplicadas al proyecto Supabase `stzziwphennkzqhsenlo`.
+- La Edge Function `username-login` está desplegada y activa (versión 1), con `verify_jwt=false` solo para este endpoint público.
+- La función permite CORS únicamente desde el dominio de producción y el dominio Preview.
+- Los grants de los RPC de edición de perfil fueron verificados: `anon` no puede ejecutarlos; `authenticated` sí.
+- El perfil público conserva acceso anónimo intencional y devuelve únicamente el nombre público de cuentas aprobadas.
 
-Las pruebas deben usar cuentas de prueba identificables y evitar datos personales reales. No se deben fusionar cambios ni desplegar a producción sin autorización explícita.
+## Condiciones pendientes antes de pruebas funcionales
+
+1. Añadir manualmente en Supabase Auth > URL Configuration esta Redirect URL: `https://feature-usernames-superate-web.edavid021129.workers.dev/**`. Mantener la Site URL de producción sin cambios.
+2. Esperar a que la última validación de GitHub Actions y el build Preview de Cloudflare terminen correctamente.
+
+Las pruebas usarán la base de datos real compartida del proyecto Supabase. Crear cuentas de prueba escribirá datos reales en esa base. Evitar datos personales reales. No fusionar el PR ni desplegar la web a producción sin autorización explícita.
 
 ## Lista de pruebas funcionales
 
