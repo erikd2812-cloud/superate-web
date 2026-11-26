@@ -27,7 +27,7 @@ Deno.serve(async (req: Request) => {
       .ilike("username", username)
       .maybeSingle();
 
-    if (lookupError || !account?.email || account.status !== "approved") {
+    if (lookupError || !account?.email) {
       return Response.json({ error: "INVALID_CREDENTIALS" }, { status: 401, headers: corsHeaders });
     }
 
