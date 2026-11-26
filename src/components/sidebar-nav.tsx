@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
@@ -27,10 +27,22 @@ function Icon({ name }: { name: IconName }) {
 export default function SidebarNav({ isAdmin }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [activeHash, setActiveHash] = useState("");
+  useEffect(() => {
+    const syncHash = () => setActiveHash(window.location.hash);
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    return () => window.removeEventListener("hashchange", syncHash);
+  }, []);
   const close = () => setOpen(false);
-  const active = (href: string) => href === "/app" ? pathname === "/app" : pathname === href || pathname.startsWith(href + "/");
-  const navLink = (href: string, label: string, icon: IconName, exact = false) => (
-    <Link href={href} onClick={close} className={`sidebar-link ${(exact ? pathname === href : active(href)) ? "is-active" : ""}`}>
+  const active = (href: string) => {
+    const [path, hash] = href.split("#");
+    if (hash) return pathname === path && activeHash === `#${hash}`;
+    if (path === "/app") return pathname === path && activeHash !== "#catalog-title";
+    return pathname === path || pathname.startsWith(path + "/");
+  };
+  const navLink = (href: string, label: string, icon: IconName) => (
+    <Link href={href} onClick={() => { setActiveHash(href.includes("#") ? `#${href.split("#")[1]}` : ""); close(); }} className={`sidebar-link ${active(href) ? "is-active" : ""}`}>
       <Icon name={icon}/><span>{label}</span>
     </Link>
   );
@@ -49,7 +61,7 @@ export default function SidebarNav({ isAdmin }: Props) {
         <div className="sidebar-divider"/>
         <p className="sidebar-section-label">MENÚ PRINCIPAL</p>
         <nav className="sidebar-navigation" aria-label="Menú principal">
-          {navLink("/app", "Inicio", "home", true)}
+          {navLink("/app", "Inicio", "home")}
           {navLink("/app#catalog-title", "Especialidades", "book")}
           {navLink("/app/solicitudes", "Mis solicitudes", "clipboard")}
         </nav>
