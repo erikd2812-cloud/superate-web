@@ -19,6 +19,9 @@ export async function submitSpecialtyRequest(formData: FormData) {
     redirect("/login");
   }
 
+  const { data: accessData } = await supabase.from("user_access").select("status").eq("user_id", authData.claims.sub).maybeSingle();
+  if (accessData?.status !== "approved") redirect("/pending");
+
   const email = typeof authData.claims.email === "string" ? authData.claims.email.toLowerCase() : "";
   const isAdmin = email === "edavid021129@gmail.com";
 
