@@ -6,25 +6,25 @@ const allowedOrigins = new Set([
   "https://feature-usernames-superate-web.edavid021129.workers.dev",
 ]);
 const phoneRules: Record<string, { lengths: number[]; prefix: RegExp }> = {
-  "+1": { lengths: [10], prefix: /^[2-9]\\d{2}[2-9]\\d{6}$/ },
-  "+34": { lengths: [9], prefix: /^[67]\\d{8}$/ },
-  "+52": { lengths: [10], prefix: /^[2-9]\\d{9}$/ },
-  "+53": { lengths: [8], prefix: /^5\\d{7}$/ },
-  "+54": { lengths: [10, 11], prefix: /^[1-9]\\d{9,10}$/ },
-  "+55": { lengths: [11], prefix: /^\\d{2}9\\d{8}$/ },
-  "+56": { lengths: [9], prefix: /^9\\d{8}$/ },
-  "+57": { lengths: [10], prefix: /^3\\d{9}$/ },
-  "+58": { lengths: [10], prefix: /^4\\d{9}$/ },
-  "+591": { lengths: [8], prefix: /^[67]\\d{7}$/ },
-  "+593": { lengths: [9], prefix: /^9\\d{8}$/ },
-  "+502": { lengths: [8], prefix: /^[3-9]\\d{7}$/ },
-  "+503": { lengths: [8], prefix: /^[67]\\d{7}$/ },
-  "+504": { lengths: [8], prefix: /^[3789]\\d{7}$/ },
-  "+505": { lengths: [8], prefix: /^[578]\\d{7}$/ },
-  "+506": { lengths: [8], prefix: /^[678]\\d{7}$/ },
-  "+507": { lengths: [8], prefix: /^6\\d{7}$/ },
-  "+51": { lengths: [9], prefix: /^9\\d{8}$/ },
-  "+44": { lengths: [10], prefix: /^7\\d{9}$/ },
+  "+1": { lengths: [10], prefix: /^[2-9]\d{2}[2-9]\d{6}$/ },
+  "+34": { lengths: [9], prefix: /^[67]\d{8}$/ },
+  "+52": { lengths: [10], prefix: /^[2-9]\d{9}$/ },
+  "+53": { lengths: [8], prefix: /^5\d{7}$/ },
+  "+54": { lengths: [10, 11], prefix: /^[1-9]\d{9,10}$/ },
+  "+55": { lengths: [11], prefix: /^\d{2}9\d{8}$/ },
+  "+56": { lengths: [9], prefix: /^9\d{8}$/ },
+  "+57": { lengths: [10], prefix: /^3\d{9}$/ },
+  "+58": { lengths: [10], prefix: /^4\d{9}$/ },
+  "+591": { lengths: [8], prefix: /^[67]\d{7}$/ },
+  "+593": { lengths: [9], prefix: /^9\d{8}$/ },
+  "+502": { lengths: [8], prefix: /^[3-9]\d{7}$/ },
+  "+503": { lengths: [8], prefix: /^[67]\d{7}$/ },
+  "+504": { lengths: [8], prefix: /^[3789]\d{7}$/ },
+  "+505": { lengths: [8], prefix: /^[578]\d{7}$/ },
+  "+506": { lengths: [8], prefix: /^[678]\d{7}$/ },
+  "+507": { lengths: [8], prefix: /^6\d{7}$/ },
+  "+51": { lengths: [9], prefix: /^9\d{8}$/ },
+  "+44": { lengths: [10], prefix: /^7\d{9}$/ },
 };
 
 function cors(req: Request) {
@@ -57,18 +57,18 @@ Deno.serve(async (req: Request) => {
 
     const body = await req.json();
     const userId = String(body.user_id ?? "");
-    const displayName = String(body.display_name ?? "").trim().replace(/\\s+/g, " ");
-    const publicName = String(body.public_name ?? "").trim().replace(/\\s+/g, " ");
+    const displayName = String(body.display_name ?? "").trim().replace(/\s+/g, " ");
+    const publicName = String(body.public_name ?? "").trim().replace(/\s+/g, " ");
     const birthDate = String(body.birth_date ?? "");
     const countryCode = String(body.country_code ?? "");
-    const phoneNumber = String(body.phone_number ?? "").replace(/[\\s()-]/g, "");
+    const phoneNumber = String(body.phone_number ?? "").replace(/[\s()-]/g, "");
     const newPassword = body.new_password === undefined ? "" : String(body.new_password);
 
     if (!/^[0-9a-f-]{36}$/i.test(userId)) return Response.json({ error: "INVALID_USER" }, { status: 400, headers });
-    if (displayName.length < 5 || displayName.length > 100 || displayName.split(/\\s+/).length < 2) return Response.json({ error: "INVALID_NAME" }, { status: 400, headers });
-    if (!/^[\\p{L}\\p{M}\\p{N}][\\p{L}\\p{M}\\p{N} ._'’-]{1,39}$/u.test(publicName)) return Response.json({ error: "INVALID_PUBLIC_NAME" }, { status: 400, headers });
+    if (displayName.length < 5 || displayName.length > 100 || displayName.split(/\s+/).length < 2) return Response.json({ error: "INVALID_NAME" }, { status: 400, headers });
+    if (!/^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} ._'’-]{1,39}$/u.test(publicName)) return Response.json({ error: "INVALID_PUBLIC_NAME" }, { status: 400, headers });
     const date = new Date(`${birthDate}T00:00:00Z`);
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(birthDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== birthDate || date > new Date()) return Response.json({ error: "INVALID_BIRTH_DATE" }, { status: 400, headers });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== birthDate || date > new Date()) return Response.json({ error: "INVALID_BIRTH_DATE" }, { status: 400, headers });
     if (!phoneRules[countryCode] || !phoneRules[countryCode].lengths.includes(phoneNumber.length) || !phoneRules[countryCode].prefix.test(phoneNumber)) return Response.json({ error: "INVALID_PHONE" }, { status: 400, headers });
     if (newPassword && newPassword.length < 8) return Response.json({ error: "INVALID_PASSWORD" }, { status: 400, headers });
 
