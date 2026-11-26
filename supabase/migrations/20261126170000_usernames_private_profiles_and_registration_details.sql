@@ -78,20 +78,3 @@ $$;
 
 revoke all on function public.set_my_username(text) from public;
 grant execute on function public.set_my_username(text) to authenticated;
-
-create or replace function public.get_public_profile_name(p_username text)
-returns text
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select ua.display_name
-  from public.user_access ua
-  where lower(ua.username) = lower(trim(p_username))
-    and ua.status = 'approved'
-  limit 1;
-$$;
-
-revoke all on function public.get_public_profile_name(text) from public;
-grant execute on function public.get_public_profile_name(text) to anon, authenticated;
