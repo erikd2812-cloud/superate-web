@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { savePublicName, saveUsername } from "@/app/actions/user-profile";
+import { getSiteOrigin } from "@/lib/site-origin";
 
 export const metadata = { title: "Mi cuenta" };
 
@@ -24,7 +25,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     searchParams,
   ]);
   if (access?.status !== "approved") redirect("/pending");
-  const publicUrl = access.username ? `https://superate-web.edavid021129.workers.dev/u/${access.username}` : null;
+  const siteOrigin = await getSiteOrigin();
+  const publicUrl = access.username ? `${siteOrigin}/u/${access.username}` : null;
   return (
     <main className="shell">
       <section className="workspace catalog-workspace">
