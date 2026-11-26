@@ -11,5 +11,8 @@ const ALLOWED_ORIGINS = new Set([
 export async function getSiteOrigin() {
   const requestHeaders = await headers();
   const origin = requestHeaders.get("origin");
-  return origin && ALLOWED_ORIGINS.has(origin) ? origin : PRODUCTION_ORIGIN;
+  if (origin && ALLOWED_ORIGINS.has(origin)) return origin;
+  const host = requestHeaders.get("host");
+  const hostOrigin = host ? `https://${host}` : null;
+  return hostOrigin && ALLOWED_ORIGINS.has(hostOrigin) ? hostOrigin : PRODUCTION_ORIGIN;
 }
