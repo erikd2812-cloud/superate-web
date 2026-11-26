@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { updateAdminUser } from "@/app/actions/admin-user-profile";
 
 export const metadata = { title: "Ficha de usuario" };
 
@@ -16,11 +17,16 @@ type UserRecord = {
   status: "pending" | "approved" | "rejected";
   created_at: string;
 };
-type ApprovedSpecialty = {
-  id: number;
-  submitted_at: string;
-  specialty_id: number;
-};
+type ApprovedSpecialty = { id: number; submitted_at: string; specialty_id: number };
+
+const countries = [
+  ["+53", "Cuba (+53)"], ["+1", "Estados Unidos / Canadá (+1)"], ["+34", "España (+34)"],
+  ["+52", "México (+52)"], ["+54", "Argentina (+54)"], ["+55", "Brasil (+55)"],
+  ["+56", "Chile (+56)"], ["+57", "Colombia (+57)"], ["+58", "Venezuela (+58)"],
+  ["+591", "Bolivia (+591)"], ["+593", "Ecuador (+593)"], ["+502", "Guatemala (+502)"],
+  ["+503", "El Salvador (+503)"], ["+504", "Honduras (+504)"], ["+505", "Nicaragua (+505)"],
+  ["+506", "Costa Rica (+506)"], ["+507", "Panamá (+507)"], ["+51", "Perú (+51)"], ["+44", "Reino Unido (+44)"],
+];
 
 function calculateAge(dateValue: string | null) {
   if (!dateValue) return "—";
@@ -32,14 +38,34 @@ function calculateAge(dateValue: string | null) {
   return age >= 0 ? `${age} años` : "—";
 }
 
-export default async function AdminUserDetailPage({ params }: { params: Promise<{ userId: string }> }) {
+const errorMessages: Record<string, string> = {
+  name: "Revisa el nombre completo. Debe incluir al menos nombre y apellido.",
+  public_name: "El nombre público no tiene un formato válido.",
+  birth_date: "Introduce una fecha de nacimiento válida.",
+  password: "La contraseña nueva debe tener al menos 8 caracteres.",
+  INVALID_PHONE: "El teléfono no coincide con el formato esperado para el país seleccionado.",
+  INVALID_NAME: "Revisa el nombre completo.",
+  INVALID_PUBLIC_NAME: "Revisa el nombre público.",
+  INVALID_BIRTH_DATE: "La fecha de nacimiento no es válida.",
+  INVALID_PASSWORD: "La contraseña debe tener al menos 8 caracteres.",
+  FORBIDDEN: "No tienes autorización para realizar esta modificación.",
+  USER_NOT_FOUND: "No se encontró la cuenta que intentas modificar.",
+  PASSWORD_UPDATE_FAILED: "No se pudo actualizar la contraseña. Los datos del perfil no se modificaron.",
+  PROFILE_UPDATE_FAILED: "No se pudieron guardar los datos del perfil.",
+};
+
+export default async function AdminUserDetailPage({ params, searchParams }: {
+  params: Promise<{ userId: string }>;
+  searchParams: Promise<{ updated?: string; error?: string }>;
+}) {
   const supabase = await createClient();
   const { data: authData, error: authError } = await supabase.auth.getClaims();
-  const email = typeof authData?.claims?.email === "string" ? authData.claims.email.toLowerCase() : "";
-  if (authError || !authData?.claims?.sub) redirect("/login");
-  if (email !== "edavid021129@gmail.com") redirect("/app");
+  const userIdFromSession = String(authData?.claims?.sub ?? "");
+  if (authError || !userIdFromSession) redirect("/login");
+  if (userIdFromSession !== "ca1d5bb2-debf-43b9-a685-a2792cf32737") redirect("/app");
 
   const { userId } = await params;
+  const query = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(userId)) notFound();
 
   const [{ data: userData, error: userError }, { data: specialtyData, error: specialtyError }] = await Promise.all([
@@ -61,21 +87,40 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
       <section className="workspace catalog-workspace">
         <p className="eyebrow">PANEL DE ADMINISTRACIÓN · FICHA PRIVADA</p>
         <h1>{user.username ? `@${user.username}` : user.display_name || "Usuario"}</h1>
-        <p className="intro">Información de registro y especialidades aprobadas. Las contraseñas no se almacenan en esta ficha ni pueden consultarse desde el panel.</p>
+        <p className="intro">Información privada y especialidades aprobadas. La contraseña nunca se muestra: puedes establecer una nueva desde el formulario administrativo.</p>
         <div className="catalog-filter-actions">
           <Link className="logout-button" href="/admin/usuarios">← Volver a usuarios</Link>
           <span className="specialty-level">{user.status === "pending" ? "Pendiente" : user.status === "approved" ? "Cuenta aprobada" : "Acceso rechazado"}</span>
         </div>
 
+        {query.updated === "1" && <p className="request-feedback request-success">Los datos de la cuenta se actualizaron correctamente.</p>}
+        {query.error && <p className="request-feedback request-error">{errorMessages[query.error] || "No se pudo guardar la información. Inténtalo de nuevo."}</p>}
+
         <section className="workspace-panel account-details">
           <h2>Datos de la cuenta</h2>
-          <p><span>Nombre real</span><strong>{user.display_name || "—"}</strong></p>
+          <p><span>Nombre completo</span><strong>{user.display_name || "No especificado"}</strong></p>
           <p><span>Nombre público</span><strong>{user.public_name || "Sin configurar"}</strong></p>
           <p><span>Nombre de usuario</span><strong>{user.username ? `@${user.username}` : "—"}</strong></p>
-          <p><span>Correo electrónico</span><strong>{user.email || "—"}</strong></p>
+          <p><span>Correo electrónico (no editable)</span><strong>{user.email || "—"}</strong></p>
           <p><span>Fecha de nacimiento</span><strong>{user.birth_date || "—"} · {calculateAge(user.birth_date)}</strong></p>
           <p><span>Teléfono</span><strong>{user.country_code || ""} {user.phone_number || "—"}</strong></p>
           <p><span>Fecha de registro</span><strong>{new Date(user.created_at).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</strong></p>
+        </section>
+
+        <section className="workspace-panel admin-edit-panel">
+          <p className="eyebrow">SOLO ADMINISTRACIÓN</p>
+          <h2>Editar datos de la cuenta</h2>
+          <p>Estos cambios también están disponibles para tu propia cuenta de administrador. El correo, el username y el estado de aprobación no se modifican aquí.</p>
+          <form action={updateAdminUser} className="admin-user-edit-form">
+            <input type="hidden" name="user_id" value={user.user_id} />
+            <label>Nombre completo<input name="display_name" required minLength={5} maxLength={100} defaultValue={user.display_name ?? ""} autoComplete="name" /></label>
+            <label>Nombre público<input name="public_name" required maxLength={40} defaultValue={user.public_name ?? ""} /></label>
+            <label>Fecha de nacimiento<input name="birth_date" type="date" required max={new Date().toISOString().slice(0, 10)} defaultValue={user.birth_date ?? ""} /></label>
+            <label>Código de país<select name="country_code" required defaultValue={user.country_code ?? "+53"}>{countries.map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select></label>
+            <label>Teléfono móvil<input name="phone_number" required inputMode="numeric" defaultValue={user.phone_number ?? ""} placeholder="Número sin código de país" /></label>
+            <label>Nueva contraseña <span className="admin-edit-hint">(opcional; déjalo vacío para conservarla)</span><input name="new_password" type="password" minLength={8} autoComplete="new-password" placeholder="Mínimo 8 caracteres" /></label>
+            <button className="login-submit" type="submit">Guardar cambios</button>
+          </form>
         </section>
 
         <section className="catalog-section">
