@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { reviewSpecialtyRequest } from "@/app/actions/admin";
@@ -39,13 +38,6 @@ export default async function AdminRequestsPage({
 
   return (
     <main className="shell">
-      <header className="topbar">
-        <Link className="brand" href="/app"><span>supérate</span></Link>
-        <nav aria-label="Navegación principal">
-          <Link className="catalog-reset" href="/app">Catálogo</Link>
-          <Link className="catalog-reset" href="/app/solicitudes">Mis solicitudes</Link>
-        </nav>
-      </header>
       <section className="workspace catalog-workspace">
         <p className="eyebrow">PANEL DE ADMINISTRACIÓN</p>
         <h1>Revisión de solicitudes.</h1>
