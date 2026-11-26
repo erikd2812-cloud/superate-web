@@ -34,3 +34,19 @@ No iniciar pruebas de registro hasta que:
 4. El último build de Cloudflare Preview y la validación de GitHub Actions hayan terminado correctamente.
 
 Las pruebas deben usar cuentas de prueba identificables y evitar datos personales reales. No se deben fusionar cambios ni desplegar a producción sin autorización explícita.
+
+## Lista de pruebas funcionales
+
+- [ ] Registro con nombre legal, nombre público, usuario único, correo, fecha de nacimiento, teléfono y contraseña.
+- [ ] Código de país predeterminado +53 y validación del número móvil cubano.
+- [ ] Confirmación del correo y estado pendiente.
+- [ ] Bloqueo del catálogo y de las funciones internas mientras la cuenta esté pendiente.
+- [ ] Aprobación y rechazo desde la cuenta administradora.
+- [ ] Inicio de sesión con correo y con nombre de usuario.
+- [ ] Rechazo del acceso para cuentas no aprobadas.
+- [ ] Datos privados visibles solo para el titular y la administración.
+- [ ] Perfil público que muestre únicamente el nombre público.
+- [ ] Solicitud de especialidad por un usuario normal y revisión administrativa.
+- [ ] Acreditación automática de la cuenta administradora, respetando todos los prerrequisitos.
+- [ ] Intento de llamar directamente a la RPC desde una cuenta pendiente; debe ser rechazado.
+- [ ] Paginación del panel de usuarios y del panel de solicitudes administrativas.
