@@ -34,7 +34,7 @@ a { color: inherit; text-decoration: none; }
 }
 
 .brand { display: inline-flex; align-items: center; gap: 12px; font-size: 21px; font-weight: 700; letter-spacing: -0.8px; }
-.brand-logo { width: 30px; height: 54px; object-fit: contain; }
+.brand-logo { width: 42px; height: 42px; object-fit: contain; }
 .brand-mark {
   display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px;
   color: #111820; background: var(--green); font-size: 19px; font-weight: 900;
