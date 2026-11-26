@@ -132,7 +132,7 @@ export default async function AppHomePage({
           <div className={`request-feedback ${requestStatus === "submitted" ? "request-success" : "request-error"}`} role="status">
             {requestStatus === "submitted" ? "Solicitud enviada. Quedará pendiente de revisión." : null}
             {requestStatus === "completed" ? "Especialidad marcada como completada y acreditada automáticamente." : null}
-            {requestStatus === "prerequisite" ? "No puedes solicitar esta especialidad: primero debes tener acreditado su requisito previo." : null}
+            {requestStatus === "prerequisite" ? "No puedes solicitar esta especialidad: primero debes tener acreditados todos sus requisitos previos." : null}
             {requestStatus === "duplicate" ? "Ya existe una solicitud pendiente o una acreditación para esta especialidad." : null}
             {requestStatus === "invalid" ? "La especialidad seleccionada no es válida." : null}
             {requestStatus === "error" ? "No se pudo enviar la solicitud. Inténtalo de nuevo." : null}
