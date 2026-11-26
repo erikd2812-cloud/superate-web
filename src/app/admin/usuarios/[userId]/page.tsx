@@ -41,11 +41,6 @@ function calculateAge(dateValue: string | null) {
 const errorMessages: Record<string, string> = {
   name: "Revisa el nombre completo. Debe incluir al menos nombre y apellido.",
   public_name: "El nombre público no tiene un formato válido.",
-  username: "El username debe tener entre 3 y 20 caracteres: letras minúsculas, números o guion bajo.",
-  INVALID_USERNAME: "El username no tiene un formato válido.",
-  USERNAME_TAKEN: "Ese username ya está en uso. Elige otro.",
-  PASSWORD_UPDATE_FAILED_PROFILE_SAVED: "El perfil se guardó, pero no se pudo actualizar la contraseña.",
-  username: "El username debe tener entre 3 y 20 caracteres: letras minúsculas, números o guion bajo.",
   INVALID_USERNAME: "El username no tiene un formato válido.",
   USERNAME_TAKEN: "Ese username ya está en uso. Elige otro.",
   PASSWORD_UPDATE_FAILED_PROFILE_SAVED: "El perfil se guardó, pero no se pudo actualizar la contraseña.",
