@@ -184,3 +184,11 @@ h1 span { color: var(--green); }
   .account-details p { align-items: flex-start; flex-direction: column; gap: 6px; }
   .account-details strong { text-align: left; }
 }
+
+.sidebar-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; margin-left: auto; padding: 0 6px; border-radius: 999px; color: #151f27; background: var(--green); font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.admin-user-card { color: inherit; text-decoration: none; transition: border-color .18s ease, transform .18s ease; }
+.admin-user-card:hover { border-color: rgba(240,165,43,.45); transform: translateY(-2px); }
+.admin-user-open { display: inline-block; margin-top: 10px; color: var(--green); font-size: 12px; font-weight: 700; }
+.completion-summary { display: grid; justify-items: start; gap: 5px; width: fit-content; min-width: 190px; margin: 24px 0; }
+.completion-summary strong { font-size: 42px; line-height: 1.1; color: var(--green); font-variant-numeric: tabular-nums; }
+.completion-summary > span:last-child { color: var(--muted); font-size: 12px; }
