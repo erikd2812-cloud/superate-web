@@ -6,7 +6,7 @@ export const metadata = { title: "Especialidades completadas" };
 type ApprovedSpecialty = {
   id: number;
   submitted_at: string;
-  specialties: { name: string }[] | null;
+  specialties: { name: string } | null;
 };
 
 export default async function CompletedSpecialtiesPage() {
@@ -45,7 +45,7 @@ export default async function CompletedSpecialtiesPage() {
             {specialties.map((item) => (
               <article className="specialty-card" key={item.id}>
                 <span className="specialty-level">Aprobada</span>
-                <h2>{item.specialties?.[0]?.name ?? "Especialidad"}</h2>
+                <h2>{item.specialties?.name ?? "Especialidad"}</h2>
                 <p>Acreditada el {new Date(item.submitted_at).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</p>
               </article>
             ))}
