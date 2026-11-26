@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { reviewUserAccess } from "@/app/actions/user-access";
@@ -27,13 +26,6 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
   const requests = (data ?? []) as AccessRequest[];
   return (
     <main className="shell">
-      <header className="topbar">
-        <Link className="brand" href="/app"><span>supérate</span></Link>
-        <nav aria-label="Administración">
-          <Link className="catalog-reset" href="/app">Catálogo</Link>
-          <Link className="catalog-reset" href="/admin/solicitudes">Solicitudes de especialidades</Link>
-        </nav>
-      </header>
       <section className="workspace catalog-workspace">
         <p className="eyebrow">PANEL DE ADMINISTRACIÓN</p>
         <h1>Acceso de usuarios.</h1>
