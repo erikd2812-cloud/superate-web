@@ -30,7 +30,7 @@ export async function submitSpecialtyRequest(formData: FormData) {
 
   if (error) {
     const message = error.message.toLowerCase();
-    if (message.includes("requisito previo")) {
+    if (message.includes("requisito previo") || message.includes("requisitos previos")) {
       redirect("/app?request=prerequisite");
     }
     if (message.includes("ya existe")) {
