@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { saveUsername } from "@/app/actions/user-profile";
+import { savePublicName, saveUsername } from "@/app/actions/user-profile";
 
 export const metadata = { title: "Mi cuenta" };
 
@@ -10,6 +10,9 @@ const messages: Record<string, string> = {
   taken: "Ese nombre de usuario ya está ocupado. Elige otro.",
   invalid: "Usa entre 3 y 20 caracteres: letras sin acentos, números o guion bajo.",
   error: "No se pudo actualizar el nombre de usuario.",
+  public_name_saved: "Tu nombre público se actualizó correctamente.",
+  public_name_invalid: "El nombre público debe tener entre 2 y 40 caracteres.",
+  public_name_error: "No se pudo actualizar el nombre público.",
 };
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ result?: string }> }) {
@@ -17,7 +20,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const { data, error } = await supabase.auth.getClaims();
   if (error || !data?.claims?.sub) redirect("/login");
   const [{ data: access }, params] = await Promise.all([
-    supabase.from("user_access").select("status,email,display_name,username,birth_date,country_code,phone_number").eq("user_id", data.claims.sub).maybeSingle(),
+    supabase.from("user_access").select("status,email,display_name,public_name,username,birth_date,country_code,phone_number").eq("user_id", data.claims.sub).maybeSingle(),
     searchParams,
   ]);
   if (access?.status !== "approved") redirect("/pending");
@@ -35,6 +38,16 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <p><span>Fecha de nacimiento</span><strong>{access.birth_date || "—"}</strong></p>
           <p><span>Teléfono móvil</span><strong>{access.country_code || ""} {access.phone_number || "—"}</strong></p>
           <p><span>Estado de la cuenta</span><strong>Activa</strong></p>
+        </div>
+        <div className="workspace-panel">
+          <h2>Nombre público</h2>
+          <p>Este nombre aparece en tu perfil público. No tiene que coincidir con tu nombre legal.</p>
+          <form action={savePublicName} className="login-form">
+            <label htmlFor="public_name">Nombre público</label>
+            <input id="public_name" name="public_name" type="text" minLength={2} maxLength={40} defaultValue={access.public_name || ""} required />
+            <small className="form-note">Entre 2 y 40 caracteres. Puedes cambiarlo cuando quieras.</small>
+            <button className="login-submit" type="submit">Guardar nombre público</button>
+          </form>
         </div>
         <div className="workspace-panel">
           <h2>Nombre de usuario</h2>
