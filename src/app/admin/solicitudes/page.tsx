@@ -13,6 +13,7 @@ type RequestRow = {
   submitted_at: string;
   specialties: { name: string }[];
 };
+type Applicant = { user_id: string; username: string | null; display_name: string | null };
 
 export default async function AdminRequestsPage({
   searchParams,
@@ -38,6 +39,11 @@ export default async function AdminRequestsPage({
     .range((page - 1) * pageSize, page * pageSize - 1);
 
   const requests = (data ?? []) as RequestRow[];
+  const applicantIds = [...new Set(requests.map((request) => request.user_id))];
+  const { data: applicantsData } = applicantIds.length
+    ? await supabase.from("user_access").select("user_id,username,display_name").in("user_id", applicantIds)
+    : { data: [] as Applicant[] };
+  const applicants = new Map(((applicantsData ?? []) as Applicant[]).map((item) => [item.user_id, item]));
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / pageSize));
   if (page > totalPages) redirect(`/admin/solicitudes?page=${totalPages}`);
 
@@ -56,25 +62,29 @@ export default async function AdminRequestsPage({
           <div className="workspace-panel"><h2>No hay solicitudes</h2><p>Las nuevas solicitudes aparecerán aquí.</p></div>
         ) : (
           <div className="specialty-grid">
-            {requests.map((request) => (
-              <article className="specialty-card" key={request.id}>
-                <span className="specialty-level">{request.status === "pending" ? "Pendiente" : request.status === "approved" ? "Aprobada" : request.status === "rejected" ? "Rechazada" : "Cancelada"}</span>
-                <h2>{request.specialties?.[0]?.name ?? "Especialidad"}</h2>
-                <p>Usuario: <code>{request.user_id}</code></p>
-                <p>Solicitud #{request.id} · {new Date(request.submitted_at).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</p>
-                {request.status === "pending" ? (
-                  <form action={reviewSpecialtyRequest} className="login-form">
-                    <input type="hidden" name="request_id" value={request.id} />
-                    <label htmlFor={`note-${request.id}`}>Observación (opcional)</label>
-                    <textarea id={`note-${request.id}`} name="review_note" rows={2} maxLength={1000} placeholder="Escribe una observación para el solicitante..." />
-                    <div className="catalog-filter-actions">
-                      <button className="specialty-request-button" type="submit" name="status" value="approved">Aprobar</button>
-                      <button className="logout-button" type="submit" name="status" value="rejected">Rechazar</button>
-                    </div>
-                  </form>
-                ) : null}
-              </article>
-            ))}
+            {requests.map((request) => {
+              const applicant = applicants.get(request.user_id);
+              const applicantLabel = applicant?.username ? `@${applicant.username}` : applicant?.display_name || "Usuario sin nombre";
+              return (
+                <article className="specialty-card" key={request.id}>
+                  <span className="specialty-level">{request.status === "pending" ? "Pendiente" : request.status === "approved" ? "Aprobada" : request.status === "rejected" ? "Rechazada" : "Cancelada"}</span>
+                  <h2>{request.specialties?.[0]?.name ?? "Especialidad"}</h2>
+                  <p>Solicitante: <strong>{applicantLabel}</strong></p>
+                  <p>Solicitud #{request.id} · {new Date(request.submitted_at).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</p>
+                  {request.status === "pending" ? (
+                    <form action={reviewSpecialtyRequest} className="login-form">
+                      <input type="hidden" name="request_id" value={request.id} />
+                      <label htmlFor={`note-${request.id}`}>Observación (opcional)</label>
+                      <textarea id={`note-${request.id}`} name="review_note" rows={2} maxLength={1000} placeholder="Escribe una observación para el solicitante..." />
+                      <div className="catalog-filter-actions">
+                        <button className="specialty-request-button" type="submit" name="status" value="approved">Aprobar</button>
+                        <button className="logout-button" type="submit" name="status" value="rejected">Rechazar</button>
+                      </div>
+                    </form>
+                  ) : null}
+                </article>
+              );
+            })}
           </div>
         )}
         {totalPages > 1 ? (
