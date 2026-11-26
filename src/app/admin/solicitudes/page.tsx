@@ -11,7 +11,6 @@ type RequestRow = {
   specialty_id: number;
   status: "pending" | "approved" | "rejected" | "cancelled";
   submitted_at: string;
-  specialties: { name: string }[] | null;
 };
 type Applicant = { user_id: string; username: string | null; display_name: string | null };
 
@@ -33,12 +32,17 @@ export default async function AdminRequestsPage({
   const page = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const { data, error, count } = await supabase
     .from("specialty_requests")
-    .select("id, user_id, specialty_id, status, submitted_at, specialties(name)", { count: "exact" })
+    .select("id, user_id, specialty_id, status, submitted_at", { count: "exact" })
     .order("submitted_at", { ascending: false })
     .order("id", { ascending: false })
     .range((page - 1) * pageSize, page * pageSize - 1);
 
   const requests = (data ?? []) as RequestRow[];
+  const specialtyIds = [...new Set(requests.map((request) => request.specialty_id))];
+  const { data: specialtyNamesData } = specialtyIds.length
+    ? await supabase.from("specialties").select("id,name").in("id", specialtyIds)
+    : { data: [] as { id: number; name: string }[] };
+  const specialtyNames = new Map(((specialtyNamesData ?? []) as { id: number; name: string }[]).map((item) => [item.id, item.name]));
   const applicantIds = [...new Set(requests.map((request) => request.user_id))];
   const { data: applicantsData } = applicantIds.length
     ? await supabase.from("user_access").select("user_id,username,display_name").in("user_id", applicantIds)
@@ -68,7 +72,7 @@ export default async function AdminRequestsPage({
               return (
                 <article className="specialty-card" key={request.id}>
                   <span className="specialty-level">{request.status === "pending" ? "Pendiente" : request.status === "approved" ? "Aprobada" : request.status === "rejected" ? "Rechazada" : "Cancelada"}</span>
-                  <h2>{request.specialties?.[0]?.name ?? "Especialidad"}</h2>
+                  <h2>{specialtyNames.get(request.specialty_id) ?? `Especialidad #${request.specialty_id}`}</h2>
                   <p>Solicitante: <strong>{applicantLabel}</strong></p>
                   <p>Solicitud #{request.id} · {new Date(request.submitted_at).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</p>
                   {request.status === "pending" ? (
