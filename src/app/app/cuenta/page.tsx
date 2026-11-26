@@ -33,7 +33,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <p className="eyebrow">PERFIL PRIVADO</p>
         <h1>Mi cuenta.</h1>
         <p className="intro">Gestiona tu identidad pública y consulta tus datos privados. Tu nombre completo, correo, fecha de nacimiento y teléfono solo son visibles para ti y la administración.</p>
-        {params.result && messages[params.result] ? <p className={params.result === "saved" || params.result === "public_name_saved" ? "request-feedback request-success" : "form-error"} role="status">{messages[params.result]}</p> : null}
+        
         <div className="workspace-panel account-details">
           <p><span>Nombre completo</span><strong>{access.display_name || "No especificado"}</strong></p>
           <p><span>Correo electrónico</span><strong>{access.email || "—"}</strong></p>
@@ -65,4 +65,4 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       </section>
     </main>
   );
-}
+}        <div className="workspace-panel">\n          <h2>Identidad pública</h2>\n          <p>Tu nombre público y tu username son administrados exclusivamente por el administrador. Puedes consultar aquí la dirección pública de tu perfil.</p>\n          <p><strong>Nombre público:</strong> {access.public_name || "Sin configurar"}</p>\n          <p><strong>Username:</strong> {access.username ? `@${access.username}` : "Sin configurar"}</p>\n          {publicUrl ? <p className="form-note">Tu dirección pública: <Link href={publicUrl} target="_blank" rel="noreferrer">{publicUrl}</Link></p> : <p className="form-note">Tu perfil público aún no tiene una dirección configurada.</p>}\n        </div>\n
