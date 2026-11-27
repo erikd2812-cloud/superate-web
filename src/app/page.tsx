@@ -29,6 +29,7 @@ export default function HomePage() {
           <div className="hero-actions">
             <Link className="primary-action" href="/login">Acceder a Supérate</Link>
             <span className="secondary-action">Versión 0.1.0</span>
+            <Link className="secondary-action" href="/especialidades">Explorar especialidades</Link>
           </div>
         </div>
 
