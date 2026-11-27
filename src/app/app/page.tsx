@@ -184,7 +184,7 @@ export default async function AppHomePage({
               {specialties.map((specialty) => {
                 const categoryName =
                   categoryNames.get(String(specialty.category_id)) ?? "Categoría no asociada";
-                const badgePath = specialty.badge_path?.replace(/^\\/+/, "").trim();
+                const badgePath = specialty.badge_path?.replace(/^\/+/, "").trim();
                 const badgeUrl = badgePath
                   ? supabase.storage.from("specialty-badges").getPublicUrl(badgePath).data.publicUrl
                   : null;
