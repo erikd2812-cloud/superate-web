@@ -97,7 +97,7 @@ export default async function MyRequestsPage() {
             {requests.map((request) => {
               const specialty = specialtyMap.get(request.specialty_id);
               const category = specialty?.category_id == null ? null : categoryMap.get(specialty.category_id);
-              const badgePath = specialty?.badge_path?.replace(/^\\/+/, "").trim();
+              const badgePath = specialty?.badge_path?.replace(/^\/+/, "").trim();
               const badgeUrl = badgePath
                 ? supabase.storage.from("specialty-badges").getPublicUrl(badgePath).data.publicUrl
                 : null;
