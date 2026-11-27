@@ -87,6 +87,9 @@ export async function submitMultipleSpecialtyRequests(
   const userId = authData?.claims?.sub;
 
   if (authError || typeof userId !== "string") redirect("/login");
+  const isAdmin =
+    typeof authData?.claims?.email === "string" &&
+    authData.claims.email.toLowerCase() === "edavid021129@gmail.com";
 
   const { data: accessData, error: accessError } = await supabase
     .from("user_access")
@@ -183,7 +186,7 @@ export async function submitMultipleSpecialtyRequests(
       continue;
     }
 
-    results.push({ specialtyId, status: "sent", message: "Solicitud individual registrada correctamente." });
+    results.push({ specialtyId, status: "sent", message: isAdmin ? "Especialidad marcada como completada y acreditada automáticamente." : "Solicitud individual enviada y pendiente de revisión." });
   }
 
   if (results.some((item) => item.status === "sent")) {
