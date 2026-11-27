@@ -19,15 +19,22 @@ export default async function SpecialtiesPage({
 }) {
   const params = await searchParams;
   const query = params.q?.trim() ?? "";
-  const categoryId = params.category ?? "";
+  const requestedCategoryId = params.category ?? "";
+  const parsedCategoryId = requestedCategoryId ? Number(requestedCategoryId) : null;
+  const categoryId = parsedCategoryId !== null && Number.isInteger(parsedCategoryId) ? parsedCategoryId : null;
   const supabase = await createClient();
 
-  const { data: categories } = await supabase
-    .from("specialty_categories")
-    .select("id, name")
-    .order("sort_order");
+  const [
+    { data: categories, error: categoriesError },
+    { count: catalogCount, error: countError },
+  ] = await Promise.all([
+    supabase.from("specialty_categories").select("id, name").order("sort_order"),
+    supabase.from("specialties").select("id", { count: "exact", head: true }).not("code", "is", null),
+  ]);
 
-  const categoryNames = new Map((categories ?? []).map((category) => [Number(category.id), category.name]));
+  const categoryNames = new Map(
+    (categories ?? []).map((category) => [String(category.id), category.name]),
+  );
 
   let specialtiesQuery = supabase
     .from("specialties")
@@ -36,16 +43,15 @@ export default async function SpecialtiesPage({
     .order("name");
 
   if (query) specialtiesQuery = specialtiesQuery.ilike("name", `%${query}%`);
-  if (categoryId) specialtiesQuery = specialtiesQuery.eq("category_id", Number(categoryId));
+  if (categoryId !== null) specialtiesQuery = specialtiesQuery.eq("category_id", categoryId);
 
-  const [{ data: specialties, error }, { count: catalogCount }] = await Promise.all([
-    specialtiesQuery,
-    supabase
-      .from("specialties")
-      .select("id", { count: "exact", head: true })
-      .not("code", "is", null),
-  ]);
+  const { data: specialties, error: specialtiesError } = await specialtiesQuery;
 
+  if (categoriesError) console.error("[Especialidades] Error cargando categorías:", categoriesError);
+  if (countError) console.error("[Especialidades] Error contando el catálogo:", countError);
+  if (specialtiesError) console.error("[Especialidades] Error cargando especialidades:", specialtiesError);
+
+  const pageError = categoriesError || countError || specialtiesError;
   const hasOfficialCatalog = (catalogCount ?? 0) > 0;
 
   return (
@@ -67,16 +73,11 @@ export default async function SpecialtiesPage({
       <form className="catalog-filters" action="/especialidades" method="get">
         <label className="catalog-search">
           <span>Buscar por nombre</span>
-          <input
-            type="search"
-            name="q"
-            defaultValue={query}
-            placeholder="Escribe el nombre de una especialidad"
-          />
+          <input type="search" name="q" defaultValue={query} placeholder="Escribe el nombre de una especialidad" />
         </label>
         <label className="catalog-category">
           <span>Categoría</span>
-          <select name="category" defaultValue={categoryId}>
+          <select name="category" defaultValue={categoryId === null ? "" : String(categoryId)}>
             <option value="">Todas las categorías</option>
             {(categories ?? []).map((category) => (
               <option key={category.id} value={category.id}>{category.name}</option>
@@ -92,26 +93,35 @@ export default async function SpecialtiesPage({
           <h2>Estamos preparando el catálogo oficial.</h2>
           <p>Las especialidades aparecerán aquí cuando terminemos de incorporar el catálogo maestro y sus códigos identificativos.</p>
         </section>
-      ) : error ? (
+      ) : pageError ? (
         <section className="catalog-empty">
-          <h2>No se pudo cargar el catálogo.</h2>
-          <p>Inténtalo de nuevo más tarde.</p>
+          <h2>No se pudo cargar completamente el catálogo.</h2>
+          <p>Se produjo un error al consultar las categorías o las especialidades. El problema queda registrado para su diagnóstico.</p>
         </section>
       ) : specialties?.length ? (
         <>
           <p className="catalog-results">{specialties.length} especialidad(es) encontradas</p>
           <section className="catalog-grid" aria-label="Resultados de especialidades">
             {specialties.map((specialty) => {
-              const categoryName = categoryNames.get(Number(specialty.category_id)) ?? "Sin categoría";
-              const badgeUrl = specialty.badge_path
-                ? supabase.storage.from("specialty-badges").getPublicUrl(specialty.badge_path).data.publicUrl
+              const categoryName = categoryNames.get(String(specialty.category_id)) ?? "Categoría no asociada";
+              const badgePath = specialty.badge_path?.replace(/^\/+/, "").trim();
+              const badgeUrl = badgePath
+                ? supabase.storage.from("specialty-badges").getPublicUrl(badgePath).data.publicUrl
                 : null;
 
               return (
                 <article className="specialty-card" key={specialty.id}>
                   <div className="specialty-badge">
                     {badgeUrl ? (
-                      <img src={badgeUrl} alt={`Insignia de ${specialty.name}`} width={104} height={104} loading="lazy" decoding="async" />
+                      <img
+                        src={badgeUrl}
+                        alt={`Insignia de ${specialty.name}`}
+                        width={104}
+                        height={104}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                      />
                     ) : (
                       <span aria-label="Insignia pendiente">✦</span>
                     )}
