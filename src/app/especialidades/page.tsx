@@ -27,9 +27,11 @@ export default async function SpecialtiesPage({
     .select("id, name")
     .order("sort_order");
 
+  const categoryNames = new Map((categories ?? []).map((category) => [Number(category.id), category.name]));
+
   let specialtiesQuery = supabase
     .from("specialties")
-    .select("id, code, name, badge_path, category_id, category:specialty_categories(name)")
+    .select("id, code, name, badge_path, category_id")
     .not("code", "is", null)
     .order("name");
 
@@ -100,8 +102,7 @@ export default async function SpecialtiesPage({
           <p className="catalog-results">{specialties.length} especialidad(es) encontradas</p>
           <section className="catalog-grid" aria-label="Resultados de especialidades">
             {specialties.map((specialty) => {
-              const relation = specialty.category as unknown as { name: string } | { name: string }[] | null;
-              const category = Array.isArray(relation) ? relation[0] : relation;
+              const categoryName = categoryNames.get(Number(specialty.category_id)) ?? "Sin categoría";
               const badgeUrl = specialty.badge_path
                 ? supabase.storage.from("specialty-badges").getPublicUrl(specialty.badge_path).data.publicUrl
                 : null;
@@ -110,7 +111,7 @@ export default async function SpecialtiesPage({
                 <article className="specialty-card" key={specialty.id}>
                   <div className="specialty-badge">
                     {badgeUrl ? (
-                      <Image src={badgeUrl} alt={`Insignia de ${specialty.name}`} width={104} height={104} unoptimized />
+                      <img src={badgeUrl} alt={`Insignia de ${specialty.name}`} width={104} height={104} loading="lazy" decoding="async" />
                     ) : (
                       <span aria-label="Insignia pendiente">✦</span>
                     )}
@@ -118,7 +119,7 @@ export default async function SpecialtiesPage({
                   <div className="specialty-card-copy">
                     <span className="specialty-code">{specialty.code}</span>
                     <h2>{specialty.name}</h2>
-                    <p>{category?.name ?? "Sin categoría"}</p>
+                    <p>{categoryName}</p>
                   </div>
                 </article>
               );
