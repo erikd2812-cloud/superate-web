@@ -211,3 +211,50 @@ h1 span { color: var(--green); }
 .admin-user-edit-form .login-submit { align-self: end; margin: 0; min-height: 44px; }
 .admin-edit-hint { font-weight: 400; }
 @media (max-width: 560px) { .admin-user-edit-form { grid-template-columns: 1fr; } }
+
+
+/* Solicitudes múltiples de especialidades */
+.bulk-requests { margin: 30px 0 42px; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: rgba(26,39,48,.66); }
+.bulk-requests-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.bulk-requests-heading h2 { margin: 10px 0 8px; font-size: clamp(21px, 3vw, 28px); letter-spacing: -.8px; }
+.bulk-requests-intro { max-width: 620px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.bulk-toggle { width: auto; min-width: 150px; }
+.bulk-requests-panel { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
+.bulk-search { display: flex; flex-direction: column; gap: 8px; color: var(--muted); font-size: 11px; font-weight: 700; }
+.bulk-search input { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 13px; color: var(--text); background: #0b1720; font: inherit; font-size: 13px; outline: none; }
+.bulk-search input:focus { border-color: var(--green); }
+.bulk-selection-summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 16px 0 12px; color: var(--muted); font-size: 11px; }
+.bulk-selection-summary strong { color: var(--green); font-size: 12px; }
+.bulk-specialty-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-height: 560px; overflow-y: auto; padding-right: 4px; }
+.bulk-specialty-row { display: flex; align-items: flex-start; gap: 12px; min-width: 0; padding: 13px; border: 1px solid var(--line); border-radius: 8px; background: rgba(11,23,32,.56); cursor: pointer; }
+.bulk-specialty-row:has(input:checked) { border-color: rgba(240,165,43,.65); background: rgba(240,165,43,.08); }
+.bulk-specialty-row.is-unavailable { opacity: .62; cursor: not-allowed; }
+.bulk-specialty-row input { flex: 0 0 auto; width: 17px; height: 17px; margin: 2px 0 0; accent-color: var(--green); }
+.bulk-specialty-copy { display: grid; gap: 4px; min-width: 0; }
+.bulk-specialty-copy strong { color: var(--text); font-size: 12px; line-height: 1.45; }
+.bulk-specialty-copy > span { color: var(--muted); font-size: 10px; }
+.bulk-specialty-copy small { color: #f0c47a; font-size: 10px; line-height: 1.5; }
+.bulk-empty { grid-column: 1 / -1; padding: 18px; color: var(--muted); font-size: 12px; text-align: center; }
+.bulk-submit-row { display: flex; align-items: center; gap: 14px; margin-top: 18px; flex-wrap: wrap; }
+.bulk-submit-row .specialty-request-button { width: auto; min-width: 210px; }
+.bulk-submit-row .specialty-request-button:disabled, .bulk-clear:disabled { opacity: .5; cursor: not-allowed; }
+.bulk-clear { border: 0; padding: 10px 0; color: var(--muted); background: transparent; font: inherit; font-size: 11px; cursor: pointer; }
+.bulk-limit-note { margin: 12px 0 0; color: #f0c47a; font-size: 11px; }
+.bulk-results { margin-top: 20px; padding: 15px; border: 1px solid var(--line); border-radius: 8px; background: rgba(11,23,32,.55); }
+.bulk-results > strong { display: block; margin-bottom: 10px; font-size: 12px; }
+.bulk-results p { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; margin: 0; border-top: 1px solid var(--line); font-size: 11px; line-height: 1.5; }
+.bulk-results p span:last-child { text-align: right; color: var(--muted); }
+.bulk-results .bulk-result-ok span:last-child { color: #a8e5bd; }
+.bulk-results .bulk-result-error span:last-child { color: #f0c47a; }
+.bulk-results > small { display: block; margin-top: 10px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+@media (max-width: 680px) {
+  .bulk-requests { padding: 16px; }
+  .bulk-requests-heading { align-items: flex-start; flex-direction: column; }
+  .bulk-toggle { width: 100%; }
+  .bulk-specialty-list { grid-template-columns: 1fr; max-height: 500px; }
+  .bulk-selection-summary { align-items: flex-start; flex-direction: column; gap: 5px; }
+  .bulk-submit-row { align-items: stretch; flex-direction: column; }
+  .bulk-submit-row .specialty-request-button { width: 100%; }
+  .bulk-results p { flex-direction: column; gap: 3px; }
+  .bulk-results p span:last-child { text-align: left; }
+}
