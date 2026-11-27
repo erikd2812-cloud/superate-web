@@ -20,7 +20,8 @@ type Specialty = {
   id: number;
   name: string;
   prerequisite_name: string | null;
-  specialty_categories: { name: string }[];
+  category_id: number | null;
+  badge_path: string | null;
   specialty_levels: { code: string }[];
   request_status?: "pending" | "approved";
 };
@@ -68,7 +69,7 @@ export default async function AppHomePage({
   let specialtiesQuery = supabase
     .from("specialties")
     .select(
-      "id, name, prerequisite_name, specialty_categories(name), specialty_levels(code)",
+      "id, name, prerequisite_name, category_id, badge_path, specialty_levels(code)",
     )
     .order("name")
     .limit(1000);
@@ -84,6 +85,9 @@ export default async function AppHomePage({
   const specialtiesResult = await specialtiesQuery;
   const categories = (categoriesResult.data ?? []) as Category[];
   const levels = (levelsResult.data ?? []) as Level[];
+  const categoryNames = new Map(
+    categories.map((category) => [String(category.id), category.name]),
+  );
   const requestedSpecialties = new Map(
     (userRequestsResult.data ?? []).map((request) => [request.specialty_id, request.status as "pending" | "approved"]),
   );
@@ -177,26 +181,50 @@ export default async function AppHomePage({
             </div>
           ) : (
             <div className="specialty-grid">
-              {specialties.map((specialty) => (
-                <article className="specialty-card" key={specialty.id}>
-                  <div className="specialty-card-top">
-                    <span className="specialty-level">
-                      Nivel {specialty.specialty_levels?.[0]?.code ?? "—"}
-                    </span>
-                  </div>
-                  <h3>{specialty.name}</h3>
-                  <p>{specialty.specialty_categories?.[0]?.name ?? "Sin categoría"}</p>
-                  {specialty.prerequisite_name ? (
-                    <p className="specialty-prerequisite">
-                      Requisito previo: {specialty.prerequisite_name}
-                    </p>
-                  ) : null}
-                  <form action={submitSpecialtyRequest}>
-                    <input type="hidden" name="specialty_id" value={specialty.id} />
-                    <button className="specialty-request-button" type="submit" disabled={Boolean(specialty.request_status)}>{specialty.request_status === "approved" ? "Especialidad acreditada" : specialty.request_status === "pending" ? "Solicitud pendiente" : isAdmin ? "Marcar como completada" : "Solicitar especialidad"}</button>
-                  </form>
-                </article>
-              ))}
+              {specialties.map((specialty) => {
+                const categoryName =
+                  categoryNames.get(String(specialty.category_id)) ?? "Categoría no asociada";
+                const badgePath = specialty.badge_path?.replace(/^\\/+/, "").trim();
+                const badgeUrl = badgePath
+                  ? supabase.storage.from("specialty-badges").getPublicUrl(badgePath).data.publicUrl
+                  : null;
+
+                return (
+                  <article className="specialty-card" key={specialty.id}>
+                    <div className="specialty-card-top">
+                      <div className="specialty-badge">
+                        {badgeUrl ? (
+                          <img
+                            src={badgeUrl}
+                            alt={`Insignia de ${specialty.name}`}
+                            width={76}
+                            height={76}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                          />
+                        ) : (
+                          <span aria-label="Insignia pendiente">✦</span>
+                        )}
+                      </div>
+                      <span className="specialty-level">
+                        Nivel {specialty.specialty_levels?.[0]?.code ?? "—"}
+                      </span>
+                    </div>
+                    <h3>{specialty.name}</h3>
+                    <p>{categoryName}</p>
+                    {specialty.prerequisite_name ? (
+                      <p className="specialty-prerequisite">
+                        Requisito previo: {specialty.prerequisite_name}
+                      </p>
+                    ) : null}
+                    <form action={submitSpecialtyRequest}>
+                      <input type="hidden" name="specialty_id" value={specialty.id} />
+                      <button className="specialty-request-button" type="submit" disabled={Boolean(specialty.request_status)}>{specialty.request_status === "approved" ? "Especialidad acreditada" : specialty.request_status === "pending" ? "Solicitud pendiente" : isAdmin ? "Marcar como completada" : "Solicitar especialidad"}</button>
+                    </form>
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>
