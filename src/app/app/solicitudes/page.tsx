@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { BulkSpecialtyRequests } from "@/components/bulk-specialty-requests";
 
 export const metadata = { title: "Mis solicitudes" };
 
@@ -75,12 +76,61 @@ export default async function MyRequestsPage() {
   const categoryMap = new Map(((categoryData ?? []) as Category[]).map((item) => [item.id, item]));
   const hasError = Boolean(error || specialtyError || categoryError);
 
+  const [catalogResult, allCategoriesResult, prerequisiteResult] = await Promise.all([
+    supabase.from("specialties").select("id, name, category_id, prerequisite_name").order("name").limit(1000),
+    supabase.from("specialty_categories").select("id, name").order("sort_order"),
+    supabase.from("specialty_prerequisites").select("specialty_id, prerequisite_specialty_id"),
+  ]);
+  const catalogRows = catalogResult.data ?? [];
+  const catalogNameMap = new Map(catalogRows.map((item) => [item.id, item.name]));
+  const catalogCategoryMap = new Map((allCategoriesResult.data ?? []).map((item) => [item.id, item.name]));
+  const prerequisiteMap = new Map<number, number[]>();
+  for (const relation of prerequisiteResult.data ?? []) {
+    const current = prerequisiteMap.get(relation.specialty_id) ?? [];
+    current.push(relation.prerequisite_specialty_id);
+    prerequisiteMap.set(relation.specialty_id, current);
+  }
+  const requestStatusMap = new Map(requests.map((item) => [item.specialty_id, item.status]));
+  const bulkSpecialties = catalogRows.map((item) => {
+    const prerequisiteIds = prerequisiteMap.get(item.id) ?? [];
+    const linkedNames = prerequisiteIds
+      .map((id) => catalogNameMap.get(id))
+      .filter((name): name is string => Boolean(name));
+    const prerequisiteNames = linkedNames.length > 0
+      ? linkedNames
+      : item.prerequisite_name?.trim()
+        ? [item.prerequisite_name.trim()]
+        : [];
+    return {
+      id: item.id,
+      name: item.name,
+      categoryName: item.category_id == null
+        ? "Categoría no asociada"
+        : catalogCategoryMap.get(item.category_id) ?? "Categoría no asociada",
+      prerequisiteNames,
+      prerequisiteIds,
+      status: requestStatusMap.get(item.id) ?? null,
+    };
+  });
+  const bulkCatalogError = Boolean(catalogResult.error || allCategoriesResult.error || prerequisiteResult.error);
+
   return (
     <main className="shell">
       <section className="workspace catalog-workspace">
         <p className="eyebrow">SEGUIMIENTO</p>
         <h1>{isAdmin ? "Mis especialidades." : "Mis solicitudes."}</h1>
         <p className="intro">{isAdmin ? "Aquí aparecen las especialidades que has marcado como completadas y que cumplen sus requisitos previos." : "Consulta el estado de las especialidades que has solicitado."}</p>
+        {bulkCatalogError ? (
+          <div className="workspace-panel">
+            <h2>No se pudo cargar la lista para solicitudes múltiples</h2>
+            <p>El seguimiento de tus solicitudes sigue disponible. Inténtalo de nuevo más tarde.</p>
+          </div>
+        ) : (
+          <BulkSpecialtyRequests
+            specialties={bulkSpecialties}
+            accreditedIds={requests.filter((item) => item.status === "approved").map((item) => item.specialty_id)}
+          />
+        )}
         {hasError ? (
           <div className="workspace-panel">
             <h2>No se pudieron cargar tus solicitudes</h2>
