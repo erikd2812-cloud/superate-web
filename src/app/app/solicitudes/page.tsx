@@ -6,27 +6,45 @@ export const metadata = { title: "Mis solicitudes" };
 
 type SpecialtyRequest = {
   id: number;
+  specialty_id: number;
   status: "pending" | "approved" | "rejected" | "cancelled";
   submitted_at: string;
   reviewed_at: string | null;
+  reviewed_by: string | null;
   review_note: string | null;
-  specialties: { name: string }[];
 };
+type SpecialtyInfo = {
+  id: number;
+  name: string;
+  category_id: number | null;
+  badge_path: string | null;
+};
+type Category = { id: number; name: string };
 
 const statusLabels: Record<SpecialtyRequest["status"], string> = {
-  pending: "Pendiente de revisión",
+  pending: "Pendiente",
   approved: "Aprobada",
   rejected: "Rechazada",
   cancelled: "Cancelada",
 };
 
+const formatDate = (value: string) =>
+  new Date(value).toLocaleDateString("es-ES", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
 export default async function MyRequestsPage() {
   const supabase = await createClient();
   const { data: authData, error: authError } = await supabase.auth.getClaims();
-
   if (authError || !authData?.claims?.sub) redirect("/login");
 
-  const { data: accessData } = await supabase.from("user_access").select("status").eq("user_id", authData.claims.sub).maybeSingle();
+  const { data: accessData } = await supabase
+    .from("user_access")
+    .select("status")
+    .eq("user_id", authData.claims.sub)
+    .maybeSingle();
   if (accessData?.status !== "approved") redirect("/pending");
 
   const email = typeof authData.claims.email === "string" ? authData.claims.email.toLowerCase() : "";
@@ -34,11 +52,28 @@ export default async function MyRequestsPage() {
 
   const { data, error } = await supabase
     .from("specialty_requests")
-    .select("id, status, submitted_at, reviewed_at, review_note, specialties(name)")
+    .select("id, specialty_id, status, submitted_at, reviewed_at, reviewed_by, review_note")
     .eq("user_id", authData.claims.sub)
-    .order("submitted_at", { ascending: false });
+    .order("submitted_at", { ascending: false })
+    .order("id", { ascending: false });
 
   const requests = (data ?? []) as SpecialtyRequest[];
+  const specialtyIds = [...new Set(requests.map((item) => item.specialty_id))];
+  const { data: specialtyData, error: specialtyError } = specialtyIds.length
+    ? await supabase
+        .from("specialties")
+        .select("id, name, category_id, badge_path")
+        .in("id", specialtyIds)
+    : { data: [] as SpecialtyInfo[], error: null };
+  const specialtyRows = (specialtyData ?? []) as SpecialtyInfo[];
+  const categoryIds = [...new Set(specialtyRows.map((item) => item.category_id).filter((id): id is number => id !== null))];
+  const { data: categoryData, error: categoryError } = categoryIds.length
+    ? await supabase.from("specialty_categories").select("id, name").in("id", categoryIds)
+    : { data: [] as Category[], error: null };
+
+  const specialtyMap = new Map(specialtyRows.map((item) => [item.id, item]));
+  const categoryMap = new Map(((categoryData ?? []) as Category[]).map((item) => [item.id, item]));
+  const hasError = Boolean(error || specialtyError || categoryError);
 
   return (
     <main className="shell">
@@ -46,7 +81,7 @@ export default async function MyRequestsPage() {
         <p className="eyebrow">SEGUIMIENTO</p>
         <h1>{isAdmin ? "Mis especialidades." : "Mis solicitudes."}</h1>
         <p className="intro">{isAdmin ? "Aquí aparecen las especialidades que has marcado como completadas y que cumplen sus requisitos previos." : "Consulta el estado de las especialidades que has solicitado."}</p>
-        {error ? (
+        {hasError ? (
           <div className="workspace-panel">
             <h2>No se pudieron cargar tus solicitudes</h2>
             <p>Vuelve a intentarlo más tarde.</p>
@@ -59,15 +94,45 @@ export default async function MyRequestsPage() {
           </div>
         ) : (
           <div className="specialty-grid">
-            {requests.map((request) => (
-              <article className="specialty-card" key={request.id}>
-                <span className="specialty-level">{statusLabels[request.status]}</span>
-                <h2>{request.specialties?.[0]?.name ?? "Especialidad"}</h2>
-                <p>Enviada: {new Date(request.submitted_at).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</p>
-                {request.reviewed_at ? <p>Revisada: {new Date(request.reviewed_at).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</p> : null}
-                {request.review_note ? <p className="specialty-prerequisite">Nota: {request.review_note}</p> : null}
-              </article>
-            ))}
+            {requests.map((request) => {
+              const specialty = specialtyMap.get(request.specialty_id);
+              const category = specialty?.category_id == null ? null : categoryMap.get(specialty.category_id);
+              const badgePath = specialty?.badge_path?.replace(/^\\/+/, "").trim();
+              const badgeUrl = badgePath
+                ? supabase.storage.from("specialty-badges").getPublicUrl(badgePath).data.publicUrl
+                : null;
+
+              return (
+                <article className="specialty-card" key={request.id}>
+                  <div className="specialty-card-top">
+                    <div className="specialty-badge">
+                      {badgeUrl ? (
+                        <img src={badgeUrl} alt={`Insignia de ${specialty?.name ?? "la especialidad"}`} width={76} height={76} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+                      ) : <span aria-label="Insignia no disponible">✦</span>}
+                    </div>
+                    <span className="specialty-level">{statusLabels[request.status]}</span>
+                  </div>
+                  <h2>{specialty?.name ?? `Especialidad #${request.specialty_id}`}</h2>
+                  <p>{category?.name ?? "Categoría no asociada"}</p>
+                  <p className="request-detail">Solicitada el {formatDate(request.submitted_at)}</p>
+                  {request.status === "pending" ? (
+                    <p className="request-status-detail">Pendiente de revisión.</p>
+                  ) : null}
+                  {request.status === "approved" && request.reviewed_at ? (
+                    <p className="request-detail">Aprobada el {formatDate(request.reviewed_at)}</p>
+                  ) : null}
+                  {request.status === "rejected" ? (
+                    <>
+                      {request.reviewed_at ? <p className="request-detail">Rechazada el {formatDate(request.reviewed_at)}</p> : null}
+                      {request.review_note ? <p className="specialty-prerequisite request-rejection-note">Motivo del rechazo: {request.review_note}</p> : <p className="request-status-detail">La solicitud fue rechazada sin observaciones adicionales.</p>}
+                    </>
+                  ) : null}
+                  {request.status === "cancelled" ? (
+                    <p className="request-status-detail">Solicitud cancelada.</p>
+                  ) : null}
+                </article>
+              );
+            })}
           </div>
         )}
       </section>
