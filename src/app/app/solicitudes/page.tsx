@@ -90,7 +90,7 @@ export default async function MyRequestsPage() {
     current.push(relation.prerequisite_specialty_id);
     prerequisiteMap.set(relation.specialty_id, current);
   }
-  const requestStatusMap = new Map(requests.map((item) => [item.specialty_id, item.status]));
+  const requestStatusMap = new Map(requests.filter((item) => item.status === "pending" || item.status === "approved").map((item) => [item.specialty_id, item.status]));
   const bulkSpecialties = catalogRows.map((item) => {
     const prerequisiteIds = prerequisiteMap.get(item.id) ?? [];
     const linkedNames = prerequisiteIds
