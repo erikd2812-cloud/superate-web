@@ -115,9 +115,6 @@ export default async function MyRequestsPage() {
                   <h2>{specialty?.name ?? `Especialidad #${request.specialty_id}`}</h2>
                   <p>{category?.name ?? "Categoría no asociada"}</p>
                   <p className="request-detail">Solicitada el {formatDate(request.submitted_at)}</p>
-                  {request.status === "pending" ? (
-                    <p className="request-status-detail">Pendiente de revisión.</p>
-                  ) : null}
                   {request.status === "approved" && request.reviewed_at ? (
                     <p className="request-detail">Aprobada el {formatDate(request.reviewed_at)}</p>
                   ) : null}
