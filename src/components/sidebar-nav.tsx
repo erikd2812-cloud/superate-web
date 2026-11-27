@@ -5,9 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
 
-type Props = { isAdmin: boolean };
-
-type IconName = "home" | "book" | "clipboard" | "users" | "inbox" | "user" | "logout" | "menu" | "close";
+type Props = { isAdmin: boolean; completedCount: number };
+type IconName = "home" | "book" | "clipboard" | "users" | "inbox" | "award" | "user" | "logout" | "menu" | "close";
 
 function Icon({ name }: { name: IconName }) {
   const common = { width: 19, height: 19, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true as const };
@@ -17,6 +16,7 @@ function Icon({ name }: { name: IconName }) {
     case "clipboard": return <svg {...common}><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M8 10h8M8 14h8M8 18h5"/></svg>;
     case "users": return <svg {...common}><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M23 11h-6"/></svg>;
     case "inbox": return <svg {...common}><path d="M4 4h16l2 11v5H2v-5z"/><path d="M2 15h6l2 3h4l2-3h6"/></svg>;
+    case "award": return <svg {...common}><circle cx="12" cy="8" r="6"/><path d="m8.2 13-1.2 8 5-2.5 5 2.5-1.2-8M9.5 8l1.7 1.7L14.8 6"/></svg>;
     case "user": return <svg {...common}><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>;
     case "logout": return <svg {...common}><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>;
     case "menu": return <svg {...common}><path d="M3 6h18M3 12h18M3 18h18"/></svg>;
@@ -24,7 +24,7 @@ function Icon({ name }: { name: IconName }) {
   }
 }
 
-export default function SidebarNav({ isAdmin }: Props) {
+export default function SidebarNav({ isAdmin, completedCount }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [activeHash, setActiveHash] = useState("");
@@ -41,9 +41,9 @@ export default function SidebarNav({ isAdmin }: Props) {
     if (path === "/app") return pathname === path && activeHash !== "#catalog-title";
     return pathname === path || pathname.startsWith(path + "/");
   };
-  const navLink = (href: string, label: string, icon: IconName) => (
+  const navLink = (href: string, label: string, icon: IconName, count?: number) => (
     <Link href={href} onClick={() => { setActiveHash(href.includes("#") ? `#${href.split("#")[1]}` : ""); close(); }} className={`sidebar-link ${active(href) ? "is-active" : ""}`}>
-      <Icon name={icon}/><span>{label}</span>
+      <Icon name={icon}/><span>{label}</span>{typeof count === "number" ? <span className="sidebar-count">{count}</span> : null}
     </Link>
   );
 
@@ -55,7 +55,7 @@ export default function SidebarNav({ isAdmin }: Props) {
       {open ? <button className="sidebar-backdrop" aria-label="Cerrar menú" onClick={close}/> : null}
       <aside className={`app-sidebar ${open ? "sidebar-open" : ""}`}>
         <Link href="/app" className="sidebar-brand" onClick={close}>
-          <img src="/superate-logo.svg" alt="" width="30" height="54"/>
+          <img src="/superate-logo.png" alt="Supérate" width="42" height="42"/>
           <span>supérate</span>
         </Link>
         <div className="sidebar-divider"/>
@@ -64,6 +64,7 @@ export default function SidebarNav({ isAdmin }: Props) {
           {navLink("/app", "Inicio", "home")}
           {navLink("/app#catalog-title", "Especialidades", "book")}
           {navLink("/app/solicitudes", "Mis solicitudes", "clipboard")}
+          {navLink("/app/completadas", "Completadas", "award", completedCount)}
         </nav>
         {isAdmin ? (
           <>
