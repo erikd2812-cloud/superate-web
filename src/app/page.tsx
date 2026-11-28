@@ -28,7 +28,7 @@ export default function HomePage() {
           </p>
           <div className="hero-actions">
             <Link className="primary-action" href="/login">Acceder a Supérate</Link>
-            <span className="secondary-action">Versión 2.0.0.374</span>
+            <span className="secondary-action">Versión 2.0.0.700</span>
           </div>
         </div>
 
