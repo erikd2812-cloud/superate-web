@@ -159,3 +159,30 @@
 .loadOlder { align-self: center; border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; color: var(--muted); background: rgba(255,255,255,.035); font: inherit; font-size: 10px; cursor: pointer; }
 .loadOlder:hover { color: var(--green); border-color: rgba(240,165,43,.35); }
 .loadOlder:disabled { opacity: .5; cursor: wait; }
+
+
+.memberInfo { display: grid; flex: 1; min-width: 0; gap: 7px; }
+.memberBadges { display: flex; flex-wrap: wrap; gap: 5px; }
+.userBadge { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; border: 1px solid; border-radius: 999px; padding: 3px 7px; font-size: 9px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.userBadge button { border: 0; padding: 0 1px; color: inherit; background: transparent; font: inherit; font-size: 12px; line-height: 1; cursor: pointer; }
+.assignBadgeRow { display: flex; flex-wrap: wrap; gap: 6px; }
+.assignBadgeRow select { max-width: 220px; border: 1px solid var(--line); border-radius: 7px; padding: 7px 9px; color: var(--text); background: #0b1720; font: inherit; font-size: 10px; }
+.assignBadgeRow button, .createBadgeRow button, .badgeCatalogRow button { border: 1px solid rgba(240,165,43,.38); border-radius: 7px; padding: 7px 10px; color: var(--green); background: rgba(240,165,43,.08); font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
+.assignBadgeRow button:disabled, .createBadgeRow button:disabled, .badgeCatalogRow button:disabled { opacity: .45; cursor: not-allowed; }
+.badgeAdmin { margin-top: 20px; padding-top: 17px; border-top: 1px solid var(--line); }
+.badgeAdmin h3 { margin: 0 0 5px; font-size: 14px; }
+.badgeAdmin > p { margin: 0 0 13px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.createBadgeRow, .badgeCatalogRow { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.createBadgeRow input:not([type="color"]), .badgeCatalogRow input:not([type="color"]) { flex: 1; min-width: 120px; border: 1px solid var(--line); border-radius: 7px; padding: 8px 9px; color: var(--text); background: #0b1720; font: inherit; font-size: 10px; }
+.createBadgeRow input[type="color"], .badgeCatalogRow input[type="color"] { width: 34px; height: 32px; border: 1px solid var(--line); border-radius: 7px; padding: 2px; background: #0b1720; cursor: pointer; }
+.badgeCatalog { display: grid; gap: 8px; margin-top: 12px; }
+.badgeCatalogRow { padding: 8px 0; border-top: 1px solid var(--line); }
+.badgeCatalogRow .dangerButton { color: #ffaaa4; border-color: rgba(255,130,120,.3); background: rgba(160,50,45,.1); }
+.formatToolbar { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 7px; }
+.formatToolbar button { display: grid; place-items: center; min-width: 29px; height: 27px; border: 1px solid var(--line); border-radius: 6px; padding: 0 7px; color: var(--muted); background: rgba(255,255,255,.035); font: inherit; font-size: 11px; cursor: pointer; }
+.formatToolbar button:hover { color: var(--green); border-color: rgba(240,165,43,.45); }
+.formatPreview { margin-top: 8px; border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; background: rgba(255,255,255,.025); }
+.formatPreview > span { color: var(--muted); font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
+.formatPreview p { margin: 5px 0 0; color: var(--text); font-size: 11px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+:global(.community-inline-code) { border-radius: 4px; padding: 1px 4px; color: #e8c77e; background: rgba(255,255,255,.08); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .95em; }
+
