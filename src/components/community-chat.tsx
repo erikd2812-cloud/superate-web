@@ -280,7 +280,7 @@ export default function CommunityChat({
     }
   }
 
-  async function removeBadge(badge: Badge) {
+  async function deleteBadgeDefinition(badge: Badge) {
     if (!window.confirm(`¿Eliminar el distintivo «${badge.name}» y retirarlo de todos los usuarios?`)) return;
     setBusy(true);
     const result = await deleteCommunityBadge(badge.id);
@@ -305,7 +305,7 @@ export default function CommunityChat({
     }
   }
 
-  async function removeBadge(member: Member, badge: Badge) {
+  async function unassignBadgeFromMember(member: Member, badge: Badge) {
     setBusy(true);
     const result = await unassignCommunityBadge(member.user_id, badge.id);
     setBusy(false);
@@ -429,7 +429,7 @@ export default function CommunityChat({
                       return badge ? (
                         <span key={badge.id} className={styles.userBadge} style={{ color: badge.color, borderColor: badge.color, backgroundColor: `${badge.color}18` }}>
                           {badge.name}
-                          <button type="button" aria-label={`Retirar distintivo ${badge.name} de ${member.username}`} onClick={() => void removeBadge(member, badge)}>×</button>
+                          <button type="button" aria-label={`Retirar distintivo ${badge.name} de ${member.username}`} onClick={() => void unassignBadgeFromMember(member, badge)}>×</button>
                         </span>
                       ) : null;
                     })}
@@ -479,7 +479,7 @@ export default function CommunityChat({
                     <input value={value.name} onChange={(event) => setBadgeDrafts((current) => ({ ...current, [badge.id]: { ...value, name: event.target.value } }))} maxLength={30} aria-label={`Nombre de ${badge.name}`}/>
                     <input type="color" value={value.color} onChange={(event) => setBadgeDrafts((current) => ({ ...current, [badge.id]: { ...value, color: event.target.value } }))} aria-label={`Color de ${badge.name}`}/>
                     <button type="button" disabled={busy} onClick={() => void saveBadge(badge)}>Guardar</button>
-                    <button type="button" className={styles.dangerButton} disabled={busy} onClick={() => void removeBadge(badge)}>Eliminar</button>
+                    <button type="button" className={styles.dangerButton} disabled={busy} onClick={() => void deleteBadgeDefinition(badge)}>Eliminar</button>
                   </div>
                 );
               })}
