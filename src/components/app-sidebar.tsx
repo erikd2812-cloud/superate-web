@@ -6,7 +6,6 @@ export default async function AppSidebar() {
   const { data } = await supabase.auth.getClaims();
   const userId = typeof data?.claims?.sub === "string" ? data.claims.sub : "";
   const email = typeof data?.claims?.email === "string" ? data.claims.email.toLowerCase() : "";
-  const userId = typeof data?.claims?.sub === "string" ? data.claims.sub : "";
   let completedCount = 0;
   if (userId) {
     const { count } = await supabase
