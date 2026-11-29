@@ -12,7 +12,7 @@ export async function getProfilePhoto(
   userId: string,
 ): Promise<ProfilePhotoData> {
   const { data: metadata } = await supabase
-    .from("profile_photo_metadata")
+    .from("profile_photo_assets")
     .select("object_key,changed_at")
     .eq("user_id", userId)
     .maybeSingle();
@@ -36,7 +36,7 @@ export async function getProfilePhotos(
 ): Promise<Map<string, string>> {
   if (!userIds.length) return new Map();
   const { data } = await supabase
-    .from("profile_photo_metadata")
+    .from("profile_photo_assets")
     .select("user_id,object_key")
     .in("user_id", userIds);
   const entries = await Promise.all((data ?? []).map(async (row) => {
