@@ -223,6 +223,12 @@ declare
   v_is_admin boolean := lower(coalesce(auth.jwt() ->> 'email', '')) = 'edavid021129@gmail.com';
 begin
   if v_uid is null then raise exception 'Debes iniciar sesión.'; end if;
+  if not v_is_admin and (
+    not exists (select 1 from public.user_access ua where ua.user_id = v_uid and ua.status = 'approved')
+    or exists (select 1 from public.community_chat_restrictions cr where cr.user_id = v_uid and cr.blocked_at is not null)
+  ) then
+    raise exception 'No tienes acceso al chat.';
+  end if;
 
   update public.community_messages
   set body = null, deleted_at = now(), deleted_by = v_uid, pinned_at = null, is_announcement = false
