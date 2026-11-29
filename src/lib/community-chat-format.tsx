@@ -29,7 +29,7 @@ export function renderCommunityMessage(source: string): ReactNode[] {
     };
 
     for (let index = 0; index < value.length;) {
-      const char = value[index] as FormatMarker;
+      const char = value[index];
 
       if (char === "\\" && index + 1 < value.length && "*_~!`\\".includes(value[index + 1])) {
         plain += value[index + 1];
