@@ -78,6 +78,8 @@ export default function CommunityChat({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [hasNewMessages, setHasNewMessages] = useState(false);
+  const [hasMoreMessages, setHasMoreMessages] = useState(initialMessages.length === 100);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [showMembers, setShowMembers] = useState(false);
   const [memberSearch, setMemberSearch] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -152,6 +154,32 @@ export default function CommunityChat({
       void supabase.removeChannel(channel);
     };
   }, [currentUserId, markRead]);
+
+  async function loadOlderMessages() {
+    const oldest = messages[0];
+    if (!oldest || loadingOlder) return;
+    const container = scrollRef.current;
+    const previousHeight = container?.scrollHeight ?? 0;
+    setLoadingOlder(true);
+    const supabase = createClient();
+    const { data, error: loadError } = await supabase
+      .from("community_messages")
+      .select("id, author_user_id, author_username, author_is_admin, body, reply_to_id, is_announcement, pinned_at, created_at, edited_at, deleted_at")
+      .lt("id", oldest.id)
+      .order("id", { ascending: false })
+      .limit(100);
+    setLoadingOlder(false);
+    if (loadError) {
+      setError("No se pudieron cargar los mensajes anteriores.");
+      return;
+    }
+    const older = ((data ?? []) as ChatMessage[]).reverse();
+    setMessages((current) => [...older, ...current]);
+    setHasMoreMessages(older.length === 100);
+    requestAnimationFrame(() => {
+      if (container) container.scrollTop += container.scrollHeight - previousHeight;
+    });
+  }
 
   function handleScroll() {
     const element = scrollRef.current;
@@ -297,6 +325,11 @@ export default function CommunityChat({
         </div>
 
         <div className={styles.messages} ref={scrollRef} onScroll={handleScroll}>
+          {hasMoreMessages ? (
+            <button type="button" className={styles.loadOlder} onClick={() => void loadOlderMessages()} disabled={loadingOlder}>
+              {loadingOlder ? "Cargando..." : "Cargar mensajes anteriores"}
+            </button>
+          ) : null}
           {messages.length === 0 ? (
             <div className={styles.emptyConversation}>
               <span>✦</span>
