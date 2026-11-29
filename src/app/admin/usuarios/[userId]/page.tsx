@@ -94,7 +94,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: {
         <p className="eyebrow">PANEL DE ADMINISTRACIÓN · FICHA PRIVADA</p>
         <h1>{user.username ? `@${user.username}` : user.display_name || "Usuario"}</h1>
         <p className="intro">Información privada y especialidades aprobadas. La contraseña nunca se muestra: puedes establecer una nueva desde el formulario administrativo.</p>
-        <ProfilePhotoManager userId={user.user_id} currentUrl={profilePhoto.url} cooldownUntil={profilePhoto.cooldownUntil} isAdmin={true} />
+        <ProfilePhotoManager userId={user.user_id} currentUrl={profilePhoto.url} currentObjectKey={profilePhoto.objectKey} cooldownUntil={profilePhoto.cooldownUntil} isAdmin={true} />
         <div className="catalog-filter-actions">
           <Link className="logout-button" href="/admin/usuarios">← Volver a usuarios</Link>
           <span className="specialty-level">{user.status === "pending" ? "Pendiente" : user.status === "approved" ? "Cuenta aprobada" : "Acceso rechazado"}</span>
