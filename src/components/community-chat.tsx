@@ -4,6 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import {
+  assignCommunityBadge,
+  createCommunityBadge,
+  deleteCommunityBadge,
   deleteCommunityMessage,
   editCommunityMessage,
   markCommunityChatRead,
@@ -11,8 +14,11 @@ import {
   sendCommunityMessage,
   setCommunityUserRestriction,
   toggleCommunityReaction,
+  unassignCommunityBadge,
+  updateCommunityBadge,
 } from "@/app/actions/community-chat";
 import styles from "./community-chat.module.css";
+import { renderCommunityMessage } from "@/lib/community-chat-format";
 
 type ChatMessage = {
   id: number;
@@ -30,6 +36,8 @@ type ChatMessage = {
 
 type Reaction = { message_id: number; user_id: string; emoji: string };
 type Member = { user_id: string; username: string; muted_until: string | null; blocked_at: string | null };
+type Badge = { id: number; name: string; color: string };
+type UserBadgeAssignment = { user_id: string; badge_id: number };
 
 const EMOJIS = ["👍", "❤️", "😂", "👏", "🔥", "🎉", "🤔", "🙏", "😮"];
 
@@ -57,6 +65,8 @@ export default function CommunityChat({
   isAdmin,
   currentUsername,
   members,
+  badges,
+  initialUserBadges,
   mutedUntil,
 }: {
   initialMessages: ChatMessage[];
@@ -65,12 +75,22 @@ export default function CommunityChat({
   isAdmin: boolean;
   currentUsername: string;
   members: Member[];
+  badges: Badge[];
+  initialUserBadges: UserBadgeAssignment[];
   mutedUntil: string | null;
 }) {
   const router = useRouter();
   const [messages, setMessages] = useState(initialMessages);
   const [reactions, setReactions] = useState(initialReactions);
+  const [badgeCatalog, setBadgeCatalog] = useState(badges);
+  const [userBadges, setUserBadges] = useState(initialUserBadges);
+  const [newBadgeName, setNewBadgeName] = useState("");
+  const [newBadgeColor, setNewBadgeColor] = useState("#E7B83F");
+  const [badgeSelections, setBadgeSelections] = useState<Record<string, string>>({});
+  const [badgeDrafts, setBadgeDrafts] = useState<Record<number, { name: string; color: string }>>({});
   const [draft, setDraft] = useState("");
+  const draftRef = useRef<HTMLTextAreaElement>(null);
+  const editDraftRef = useRef<HTMLTextAreaElement>(null);
   const [replyTo, setReplyTo] = useState<number | null>(null);
   const [announcement, setAnnouncement] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -104,7 +124,9 @@ export default function CommunityChat({
   useEffect(() => {
     setMessages(initialMessages);
     setReactions(initialReactions);
-  }, [initialMessages, initialReactions]);
+    setBadgeCatalog(badges);
+    setUserBadges(initialUserBadges);
+  }, [initialMessages, initialReactions, badges, initialUserBadges]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
@@ -147,6 +169,12 @@ export default function CommunityChat({
           }
           return exists ? current : [...current, row];
         });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "community_user_badges" }, () => {
+        void refreshBadges();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "community_badges" }, () => {
+        void refreshBadges();
       })
       .subscribe();
 
@@ -192,6 +220,108 @@ export default function CommunityChat({
     const atBottom = element.scrollHeight - element.scrollTop - element.clientHeight < 120;
     nearBottomRef.current = atBottom;
     if (atBottom) markRead();
+  }
+
+  async function refreshBadges() {
+    const [{ data: catalog }, { data: assignments }] = await Promise.all([
+      createClient().from("community_badges").select("id, name, color").order("name"),
+      createClient().from("community_user_badges").select("user_id, badge_id"),
+    ]);
+    if (catalog) setBadgeCatalog(catalog as Badge[]);
+    if (assignments) setUserBadges(assignments as UserBadgeAssignment[]);
+  }
+
+  function wrapTextSelection(
+    textarea: HTMLTextAreaElement | null,
+    value: string,
+    marker: string,
+    setter: (next: string) => void,
+  ) {
+    if (!textarea) return;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selected = value.slice(start, end);
+    const next = value.slice(0, start) + marker + selected + marker + value.slice(end);
+    setter(next);
+    requestAnimationFrame(() => {
+      textarea.focus();
+      const selectionStart = start + marker.length;
+      textarea.setSelectionRange(selectionStart, selectionStart + selected.length);
+    });
+  }
+
+  async function createBadge() {
+    if (!newBadgeName.trim() || busy) return;
+    setBusy(true);
+    const result = await createCommunityBadge(newBadgeName.trim(), newBadgeColor);
+    setBusy(false);
+    if (!result.ok) setError(result.error);
+    else {
+      setNewBadgeName("");
+      await refreshBadges();
+      router.refresh();
+    }
+  }
+
+  async function saveBadge(badge: Badge) {
+    const draftBadge = badgeDrafts[badge.id] ?? { name: badge.name, color: badge.color };
+    setBusy(true);
+    const result = await updateCommunityBadge(badge.id, draftBadge.name, draftBadge.color);
+    setBusy(false);
+    if (!result.ok) setError(result.error);
+    else {
+      setBadgeDrafts((current) => {
+        const next = { ...current };
+        delete next[badge.id];
+        return next;
+      });
+      await refreshBadges();
+      router.refresh();
+    }
+  }
+
+  async function removeBadge(badge: Badge) {
+    if (!window.confirm(`¿Eliminar el distintivo «${badge.name}» y retirarlo de todos los usuarios?`)) return;
+    setBusy(true);
+    const result = await deleteCommunityBadge(badge.id);
+    setBusy(false);
+    if (!result.ok) setError(result.error);
+    else {
+      await refreshBadges();
+      router.refresh();
+    }
+  }
+
+  async function assignBadge(member: Member) {
+    const badgeId = Number(badgeSelections[member.user_id]);
+    if (!badgeId) return;
+    setBusy(true);
+    const result = await assignCommunityBadge(member.user_id, badgeId);
+    setBusy(false);
+    if (!result.ok) setError(result.error);
+    else {
+      await refreshBadges();
+      router.refresh();
+    }
+  }
+
+  async function removeBadge(member: Member, badge: Badge) {
+    setBusy(true);
+    const result = await unassignCommunityBadge(member.user_id, badge.id);
+    setBusy(false);
+    if (!result.ok) setError(result.error);
+    else {
+      await refreshBadges();
+      router.refresh();
+    }
+  }
+
+  function applyDraftFormat(marker: string) {
+    wrapTextSelection(draftRef.current, draft, marker, setDraft);
+  }
+
+  function applyEditFormat(marker: string) {
+    wrapTextSelection(editDraftRef.current, editDraft, marker, setEditDraft);
   }
 
   async function submitMessage() {
@@ -274,7 +404,7 @@ export default function CommunityChat({
         </div>
         {isAdmin ? (
           <button className={styles.secondaryButton} type="button" onClick={() => setShowMembers(!showMembers)}>
-            {showMembers ? "Ocultar participantes" : "Administrar participantes"}
+            {showMembers ? "Ocultar administración" : "Administrar comunidad"}
           </button>
         ) : null}
       </header>
@@ -283,15 +413,37 @@ export default function CommunityChat({
         <section className={styles.membersPanel}>
           <div className={styles.membersHeading}>
             <div>
-              <h2>Participantes</h2>
-              <p>Silencia durante una hora o bloquea el acceso al chat.</p>
+              <h2>Administración de la comunidad</h2>
+              <p>Gestiona participantes, restricciones y distintivos visibles para cada usuario.</p>
             </div>
             <input value={memberSearch} onChange={(event) => setMemberSearch(event.target.value)} placeholder="Buscar usuario" aria-label="Buscar usuario"/>
           </div>
           <div className={styles.memberList}>
             {visibleMembers.map((member) => (
               <div className={styles.memberRow} key={member.user_id}>
-                <strong>{member.username}</strong>
+                <div className={styles.memberInfo}>
+                  <strong>{member.username}</strong>
+                  <div className={styles.memberBadges}>
+                    {userBadges.filter((item) => item.user_id === member.user_id).map((assignment) => {
+                      const badge = badgeCatalog.find((item) => item.id === assignment.badge_id);
+                      return badge ? (
+                        <span key={badge.id} className={styles.userBadge} style={{ color: badge.color, borderColor: badge.color, backgroundColor: `${badge.color}18` }}>
+                          {badge.name}
+                          <button type="button" aria-label={`Retirar distintivo ${badge.name} de ${member.username}`} onClick={() => void removeBadge(member, badge)}>×</button>
+                        </span>
+                      ) : null;
+                    })}
+                  </div>
+                  {badgeCatalog.length > 0 ? (
+                    <div className={styles.assignBadgeRow}>
+                      <select aria-label={`Distintivo para ${member.username}`} value={badgeSelections[member.user_id] ?? ""} onChange={(event) => setBadgeSelections((current) => ({ ...current, [member.user_id]: event.target.value }))}>
+                        <option value="">Asignar distintivo...</option>
+                        {badgeCatalog.filter((badge) => !userBadges.some((item) => item.user_id === member.user_id && item.badge_id === badge.id)).map((badge) => <option key={badge.id} value={badge.id}>{badge.name}</option>)}
+                      </select>
+                      <button type="button" disabled={!badgeSelections[member.user_id] || busy} onClick={() => void assignBadge(member)}>Asignar</button>
+                    </div>
+                  ) : null}
+                </div>
                 <div className={styles.memberActions}>
                   {member.blocked_at ? (
                     <button type="button" onClick={() => moderate(member, "unblock")}>Desbloquear</button>
@@ -310,6 +462,30 @@ export default function CommunityChat({
             ))}
             {visibleMembers.length === 0 ? <p className={styles.empty}>No se encontraron participantes.</p> : null}
           </div>
+
+          <div className={styles.badgeAdmin}>
+            <h3>Distintivos disponibles</h3>
+            <p>Crea etiquetas como Estudiante o Instructor. Un participante puede tener varios distintivos.</p>
+            <div className={styles.createBadgeRow}>
+              <input value={newBadgeName} onChange={(event) => setNewBadgeName(event.target.value)} maxLength={30} placeholder="Nombre del distintivo" aria-label="Nombre del nuevo distintivo"/>
+              <input type="color" value={newBadgeColor} onChange={(event) => setNewBadgeColor(event.target.value)} aria-label="Color del distintivo"/>
+              <button type="button" disabled={busy || newBadgeName.trim().length < 2} onClick={() => void createBadge()}>Crear distintivo</button>
+            </div>
+            <div className={styles.badgeCatalog}>
+              {badgeCatalog.map((badge) => {
+                const value = badgeDrafts[badge.id] ?? { name: badge.name, color: badge.color };
+                return (
+                  <div className={styles.badgeCatalogRow} key={badge.id}>
+                    <input value={value.name} onChange={(event) => setBadgeDrafts((current) => ({ ...current, [badge.id]: { ...value, name: event.target.value } }))} maxLength={30} aria-label={`Nombre de ${badge.name}`}/>
+                    <input type="color" value={value.color} onChange={(event) => setBadgeDrafts((current) => ({ ...current, [badge.id]: { ...value, color: event.target.value } }))} aria-label={`Color de ${badge.name}`}/>
+                    <button type="button" disabled={busy} onClick={() => void saveBadge(badge)}>Guardar</button>
+                    <button type="button" className={styles.dangerButton} disabled={busy} onClick={() => void removeBadge(badge)}>Eliminar</button>
+                  </div>
+                );
+              })}
+              {badgeCatalog.length === 0 ? <p className={styles.empty}>Todavía no hay distintivos creados.</p> : null}
+            </div>
+          </div>
         </section>
       ) : null}
 
@@ -318,7 +494,7 @@ export default function CommunityChat({
           <strong>Mensajes fijados</strong>
           {pinnedMessages.map((message) => (
             <p key={message.id}>
-              <span>{message.author_username}{message.author_is_admin ? " 👑" : ""}:</span> {message.body}
+              <span>{message.author_username}{message.author_is_admin ? " 👑" : ""}:</span> {renderCommunityMessage(message.body ?? "")}
             </p>
           ))}
         </section>
@@ -363,23 +539,35 @@ export default function CommunityChat({
                     <div className={styles.messageMeta}>
                       <strong>{message.author_username}</strong>
                       {message.author_is_admin ? <Crown/> : null}
+                      {userBadges.filter((item) => item.user_id === message.author_user_id).map((assignment) => {
+                        const badge = badgeCatalog.find((item) => item.id === assignment.badge_id);
+                        return badge ? <span key={badge.id} className={styles.userBadge} style={{ color: badge.color, borderColor: badge.color, backgroundColor: `${badge.color}18` }}>{badge.name}</span> : null;
+                      })}
                       {message.is_announcement ? <span className={styles.announcementTag}>Comunicado</span> : null}
                       <time dateTime={message.created_at}>{timeLabel(message.created_at)}</time>
                     </div>
                     {reply ? (
                       <div className={styles.replyQuote}>
                         <strong>{reply.author_username}{reply.author_is_admin ? " 👑" : ""}</strong>
-                        <span>{reply.deleted_at ? "Mensaje eliminado" : reply.body}</span>
+                        <span>{reply.deleted_at ? "Mensaje eliminado" : renderCommunityMessage(reply.body ?? "")}</span>
                       </div>
                     ) : null}
                     {editingId === message.id ? (
                       <div className={styles.editBox}>
-                        <textarea value={editDraft} onChange={(event) => setEditDraft(event.target.value)} maxLength={2000}/>
+                        <div className={styles.formatToolbar} aria-label="Formato del texto">
+                          <button type="button" aria-label="Negrita" onClick={() => applyEditFormat("*")}><strong>B</strong></button>
+                          <button type="button" aria-label="Cursiva" onClick={() => applyEditFormat("_")}><em>I</em></button>
+                          <button type="button" aria-label="Tachado" onClick={() => applyEditFormat("~")}><s>S</s></button>
+                          <button type="button" aria-label="Monoespaciado" onClick={() => applyEditFormat("`")}>{"`"}</button>
+                          <button type="button" aria-label="Mayúsculas" onClick={() => applyEditFormat("!")}>Aa</button>
+                        </div>
+                        <textarea ref={editDraftRef} value={editDraft} onChange={(event) => setEditDraft(event.target.value)} maxLength={2000}/>
+                        {editDraft.trim() ? <div className={styles.formatPreview}><span>Vista previa</span><p>{renderCommunityMessage(editDraft)}</p></div> : null}
                         <div><button type="button" onClick={() => saveEdit(message.id)} disabled={busy}>Guardar</button><button type="button" onClick={() => setEditingId(null)}>Cancelar</button></div>
                       </div>
                     ) : (
                       <p className={message.deleted_at ? styles.deletedText : styles.messageBody}>
-                        {message.deleted_at ? "Este mensaje fue eliminado." : message.body}
+                        {message.deleted_at ? "Este mensaje fue eliminado." : renderCommunityMessage(message.body ?? "")}
                         {message.edited_at && !message.deleted_at ? <span className={styles.edited}> · Editado</span> : null}
                       </p>
                     )}
@@ -424,7 +612,15 @@ export default function CommunityChat({
               Publicar como comunicado oficial
             </label>
           ) : null}
+          <div className={styles.formatToolbar} aria-label="Formato del texto">
+            <button type="button" aria-label="Negrita" onClick={() => applyDraftFormat("*")}><strong>B</strong></button>
+            <button type="button" aria-label="Cursiva" onClick={() => applyDraftFormat("_")}><em>I</em></button>
+            <button type="button" aria-label="Tachado" onClick={() => applyDraftFormat("~")}><s>S</s></button>
+            <button type="button" aria-label="Monoespaciado" onClick={() => applyDraftFormat("`")}>{"`"}</button>
+            <button type="button" aria-label="Mayúsculas" onClick={() => applyDraftFormat("!")}>Aa</button>
+          </div>
           <textarea
+            ref={draftRef}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void submitMessage(); } }}
@@ -433,6 +629,7 @@ export default function CommunityChat({
             disabled={Boolean(mutedUntil && new Date(mutedUntil) > new Date())}
             aria-label="Escribe un mensaje"
           />
+          {draft.trim() ? <div className={styles.formatPreview}><span>Vista previa</span><p>{renderCommunityMessage(draft)}</p></div> : null}
           <div className={styles.composerFooter}>
             <span>{draft.length}/2000 · Enter para enviar, Shift + Enter para nueva línea</span>
             <button type="button" onClick={() => void submitMessage()} disabled={busy || !draft.trim() || Boolean(mutedUntil && new Date(mutedUntil) > new Date())}>Enviar</button>
