@@ -44,7 +44,7 @@ export default function SidebarNav({ isAdmin, completedCount, chatUnreadCount, a
   };
   const navLink = (href: string, label: string, icon: IconName, count?: number) => (
     <Link href={href} onClick={() => { setActiveHash(href.includes("#") ? `#${href.split("#")[1]}` : ""); close(); }} className={`sidebar-link ${active(href) ? "is-active" : ""}`}>
-      {href === "/app/cuenta" && avatarUrl ? <img src={avatarUrl} alt="" width="22" height="22" referrerPolicy="no-referrer" style={{ width: 22, height: 22, borderRadius: "50%", objectFit: "cover" }}/> : <Icon name={icon}/>}<span>{label}</span>{typeof count === "number" ? <span className="sidebar-count">{count}</span> : null}
+      {pathname !== "/app/chat" && href === "/app/cuenta" && avatarUrl ? <img src={avatarUrl} alt="" width="22" height="22" referrerPolicy="no-referrer" style={{ width: 22, height: 22, borderRadius: "50%", objectFit: "cover" }}/> : <Icon name={icon}/>}<span>{label}</span>{typeof count === "number" ? <span className="sidebar-count">{count}</span> : null}
     </Link>
   );
 
