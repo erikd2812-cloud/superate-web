@@ -68,6 +68,14 @@ export default async function CommunityChatPage() {
   }
 
   const initialMessages = (newestMessages ?? []).reverse();
+  const { data: pinnedRows } = await supabase
+    .from("community_messages")
+    .select("id, author_user_id, author_username, author_is_admin, body, reply_to_id, is_announcement, pinned_at, created_at, edited_at, deleted_at")
+    .not("pinned_at", "is", null)
+    .is("deleted_at", null)
+    .order("pinned_at", { ascending: false })
+    .limit(100);
+  const initialPinnedMessages = (pinnedRows ?? []) as typeof initialMessages;
   const messageIds = initialMessages.map((message) => message.id);
   const { data: initialReactions } = messageIds.length
     ? await supabase.from("community_message_reactions").select("message_id, user_id, emoji").in("message_id", messageIds)
@@ -85,6 +93,7 @@ export default async function CommunityChatPage() {
   return (
     <CommunityChat
       initialMessages={initialMessages}
+      initialPinnedMessages={initialPinnedMessages}
       initialReactions={initialReactions ?? []}
       currentUserId={userId}
       currentUsername={username}
