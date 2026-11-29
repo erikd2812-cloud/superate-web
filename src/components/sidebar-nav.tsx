@@ -4,10 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
-import { markCommunityChatRead } from "@/app/actions/community-chat";
-import { createClient } from "@/lib/supabase/client";
 
-type Props = { isAdmin: boolean; completedCount: number; unreadCount: number; currentUserId: string };
+type Props = { isAdmin: boolean; completedCount: number };
 type IconName = "home" | "book" | "clipboard" | "users" | "inbox" | "award" | "user" | "logout" | "menu" | "close" | "messages";
 
 function Icon({ name }: { name: IconName }) {
@@ -27,11 +25,10 @@ function Icon({ name }: { name: IconName }) {
   }
 }
 
-export default function SidebarNav({ isAdmin, completedCount, unreadCount, currentUserId }: Props) {
+export default function SidebarNav({ isAdmin, completedCount }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [activeHash, setActiveHash] = useState("");
-  const [unread, setUnread] = useState(unreadCount);
   useEffect(() => {
     const syncHash = () => setActiveHash(window.location.hash);
     syncHash();
@@ -39,19 +36,6 @@ export default function SidebarNav({ isAdmin, completedCount, unreadCount, curre
     return () => window.removeEventListener("hashchange", syncHash);
   }, []);
   const close = () => setOpen(false);
-  useEffect(() => setUnread(unreadCount), [unreadCount]);
-  useEffect(() => {
-    const supabase = createClient();
-    const channel = supabase.channel("community-sidebar-unread").on(
-      "postgres_changes",
-      { event: "INSERT", schema: "public", table: "community_messages" },
-      (payload) => {
-        const row = payload.new as { author_user_id?: string };
-        if (pathname !== "/app/chat" && row.author_user_id !== currentUserId) setUnread((value) => value + 1);
-      },
-    ).subscribe();
-    return () => { void supabase.removeChannel(channel); };
-  }, [currentUserId, pathname]);
   const active = (href: string) => {
     const [path, hash] = href.split("#");
     if (hash) return pathname === path && activeHash === `#${hash}`;
@@ -69,6 +53,7 @@ export default function SidebarNav({ isAdmin, completedCount, unreadCount, curre
       <button className="sidebar-mobile-toggle" type="button" aria-label={open ? "Cerrar menú" : "Abrir menú"} aria-expanded={open} onClick={() => setOpen(!open)}>
         <Icon name={open ? "close" : "menu"}/>
       </button>
+      {pathname === "/app" ? <Link href="/app/chat" className="sidebar-chat-shortcut" aria-label="Abrir chat grupal" title="Chat grupal"><Icon name="messages"/></Link> : null}
       {open ? <button className="sidebar-backdrop" aria-label="Cerrar menú" onClick={close}/> : null}
       <aside className={`app-sidebar ${open ? "sidebar-open" : ""}`}>
         <Link href="/app" className="sidebar-brand" onClick={close}>
@@ -82,9 +67,6 @@ export default function SidebarNav({ isAdmin, completedCount, unreadCount, curre
           {navLink("/app#catalog-title", "Especialidades", "book")}
           {navLink("/app/solicitudes", "Mis solicitudes", "clipboard")}
           {navLink("/app/completadas", "Completadas", "award", completedCount)}
-          <Link href="/app/chat" onClick={() => { setUnread(0); void markCommunityChatRead(); close(); }} className={`sidebar-link ${active("/app/chat") ? "is-active" : ""}`}>
-            <Icon name="messages"/><span>Chat grupal</span>{unread > 0 ? <span className="sidebar-count">{unread > 99 ? "99+" : unread}</span> : null}
-          </Link>
         </nav>
         {isAdmin ? (
           <>
