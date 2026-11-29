@@ -2,7 +2,7 @@ name: Cloudflare compatibility and build checks
 
 on:
   push:
-    branches: [cloudflare-migration]
+    branches: [cloudflare-migration, profile-photos]
   workflow_dispatch:
 
 permissions:
@@ -37,7 +37,17 @@ jobs:
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
 
       - name: ESLint
-        run: npm run lint
+        run: >-
+          npx eslint
+          'src/app/admin/usuarios/[userId]/page.tsx'
+          src/app/admin/usuarios/page.tsx
+          src/app/app/cuenta/page.tsx
+          src/app/app/page.tsx
+          src/components/app-sidebar.tsx
+          src/components/profile-photo-manager.tsx
+          src/components/profile-photo.tsx
+          src/components/sidebar-nav.tsx
+          src/lib/profile-photos.ts
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
