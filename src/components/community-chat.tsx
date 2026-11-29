@@ -241,8 +241,9 @@ export default function CommunityChat({
     const element = scrollRef.current;
     if (!element) return;
     const atBottom = element.scrollHeight - element.scrollTop - element.clientHeight < 120;
+    const wasAtBottom = nearBottomRef.current;
     nearBottomRef.current = atBottom;
-    if (atBottom) markRead();
+    if (atBottom && !wasAtBottom) markRead();
   }
 
   function wrapTextSelection(
