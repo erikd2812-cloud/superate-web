@@ -121,6 +121,16 @@ export default function CommunityChat({
     setHasNewMessages(false);
   }, []);
 
+  const refreshBadges = useCallback(async () => {
+    const supabase = createClient();
+    const [{ data: catalog }, { data: assignments }] = await Promise.all([
+      supabase.from("community_badges").select("id, name, color").order("name"),
+      supabase.from("community_user_badges").select("user_id, badge_id"),
+    ]);
+    if (catalog) setBadgeCatalog(catalog as Badge[]);
+    if (assignments) setUserBadges(assignments as UserBadgeAssignment[]);
+  }, []);
+
   useEffect(() => {
     setMessages(initialMessages);
     setReactions(initialReactions);
@@ -181,7 +191,7 @@ export default function CommunityChat({
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [currentUserId, markRead]);
+  }, [currentUserId, markRead, refreshBadges]);
 
   async function loadOlderMessages() {
     const oldest = messages[0];
@@ -220,15 +230,6 @@ export default function CommunityChat({
     const atBottom = element.scrollHeight - element.scrollTop - element.clientHeight < 120;
     nearBottomRef.current = atBottom;
     if (atBottom) markRead();
-  }
-
-  async function refreshBadges() {
-    const [{ data: catalog }, { data: assignments }] = await Promise.all([
-      createClient().from("community_badges").select("id, name, color").order("name"),
-      createClient().from("community_user_badges").select("user_id, badge_id"),
-    ]);
-    if (catalog) setBadgeCatalog(catalog as Badge[]);
-    if (assignments) setUserBadges(assignments as UserBadgeAssignment[]);
   }
 
   function wrapTextSelection(
@@ -300,6 +301,7 @@ export default function CommunityChat({
     setBusy(false);
     if (!result.ok) setError(result.error);
     else {
+      setBadgeSelections((current) => ({ ...current, [member.user_id]: "" }));
       await refreshBadges();
       router.refresh();
     }
