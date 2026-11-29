@@ -77,6 +77,11 @@ export default async function CommunityChatPage() {
     ? await supabase.rpc("community_get_members")
     : { data: [] };
 
+  const [{ data: badgeRows }, { data: userBadgeRows }] = await Promise.all([
+    supabase.from("community_badges").select("id, name, color").order("name"),
+    supabase.from("community_user_badges").select("user_id, badge_id"),
+  ]);
+
   return (
     <CommunityChat
       initialMessages={initialMessages}
@@ -85,6 +90,8 @@ export default async function CommunityChatPage() {
       currentUsername={username}
       isAdmin={isAdmin}
       members={memberRows ?? []}
+      badges={badgeRows ?? []}
+      initialUserBadges={userBadgeRows ?? []}
       mutedUntil={restriction?.muted_until ?? null}
     />
   );
