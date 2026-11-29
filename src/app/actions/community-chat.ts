@@ -97,3 +97,44 @@ export async function markCommunityChatRead(): Promise<void> {
   const supabase = await createClient();
   await supabase.rpc("community_mark_chat_read");
 }
+
+
+export async function createCommunityBadge(name: string, color: string): Promise<ChatActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("community_create_badge", { p_name: name, p_color: color });
+  if (error) return { ok: false, error: messageError(error) };
+  revalidatePath("/app/chat");
+  return { ok: true };
+}
+
+export async function updateCommunityBadge(id: number, name: string, color: string): Promise<ChatActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("community_update_badge", { p_badge_id: id, p_name: name, p_color: color });
+  if (error) return { ok: false, error: messageError(error) };
+  revalidatePath("/app/chat");
+  return { ok: true };
+}
+
+export async function deleteCommunityBadge(id: number): Promise<ChatActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("community_delete_badge", { p_badge_id: id });
+  if (error) return { ok: false, error: messageError(error) };
+  revalidatePath("/app/chat");
+  return { ok: true };
+}
+
+export async function assignCommunityBadge(userId: string, badgeId: number): Promise<ChatActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("community_assign_badge", { p_user_id: userId, p_badge_id: badgeId });
+  if (error) return { ok: false, error: messageError(error) };
+  revalidatePath("/app/chat");
+  return { ok: true };
+}
+
+export async function unassignCommunityBadge(userId: string, badgeId: number): Promise<ChatActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("community_unassign_badge", { p_user_id: userId, p_badge_id: badgeId });
+  if (error) return { ok: false, error: messageError(error) };
+  revalidatePath("/app/chat");
+  return { ok: true };
+}
