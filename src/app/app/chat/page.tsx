@@ -1,11 +1,13 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import CommunityChatV2 from "@/components/community-chat-v2";
+import { getSupabasePublicEnv } from "@/lib/supabase/env";
 
 export const metadata = { title: "Chat grupal | Supérate" };
 
 export default async function CommunityChatPage() {
   const supabase = await createClient();
+  const { url: supabaseUrl, publishableKey: supabasePublishableKey } = getSupabasePublicEnv();
   const { data, error } = await supabase.auth.getClaims();
   const claims = data?.claims;
   const userId = typeof claims?.sub === "string" ? claims.sub : "";
@@ -60,6 +62,8 @@ export default async function CommunityChatPage() {
       currentUsername={username}
       isAdmin={isAdmin}
       mutedUntil={restriction?.muted_until ?? null}
+      supabaseUrl={supabaseUrl}
+      supabasePublishableKey={supabasePublishableKey}
     />
   );
 }
