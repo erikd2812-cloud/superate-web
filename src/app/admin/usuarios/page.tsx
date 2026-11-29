@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getProfilePhotos } from "@/lib/profile-photos";
+import { ProfilePhoto } from "@/components/profile-photo";
 
 export const metadata = { title: "Administrar cuentas" };
 
@@ -39,6 +41,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
   for (const completion of (completionsData ?? []) as Completion[]) {
     completionCounts.set(completion.user_id, (completionCounts.get(completion.user_id) ?? 0) + 1);
   }
+  const profilePhotos = await getProfilePhotos(supabase, userIds);
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / pageSize));
   if (page > totalPages) redirect(`/admin/usuarios?page=${totalPages}`);
 
@@ -55,6 +58,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
           <div className="specialty-grid">
             {users.map((user) => (
               <Link className="specialty-card admin-user-card" href={`/admin/usuarios/${user.user_id}`} key={user.user_id}>
+                <ProfilePhoto src={profilePhotos.get(user.user_id) ?? null} size={64} />
                 <span className="specialty-level">{user.status === "pending" ? "Pendiente de aprobación" : user.status === "approved" ? "Cuenta aprobada" : "Acceso rechazado"}</span>
                 <h2>{user.username ? `@${user.username}` : "Usuario sin username"}</h2>
                 <p><strong>Nombre real:</strong> {user.display_name || "No disponible"}</p>

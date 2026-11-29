@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { updateAdminUser } from "@/app/actions/admin-user-profile";
+import { getProfilePhoto } from "@/lib/profile-photos";
+import { ProfilePhotoManager } from "@/components/profile-photo-manager";
 
 export const metadata = { title: "Ficha de usuario" };
 
@@ -78,6 +80,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: {
   if (userError || !userData) notFound();
 
   const user = userData as UserRecord;
+  const profilePhoto = await getProfilePhoto(supabase, userId);
   const specialties = (specialtyData ?? []) as ApprovedSpecialty[];
   const specialtyIds = [...new Set(specialties.map((item) => item.specialty_id))];
   const { data: specialtyNamesData, error: specialtyNamesError } = specialtyIds.length
@@ -91,6 +94,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: {
         <p className="eyebrow">PANEL DE ADMINISTRACIÓN · FICHA PRIVADA</p>
         <h1>{user.username ? `@${user.username}` : user.display_name || "Usuario"}</h1>
         <p className="intro">Información privada y especialidades aprobadas. La contraseña nunca se muestra: puedes establecer una nueva desde el formulario administrativo.</p>
+        <ProfilePhotoManager userId={user.user_id} currentUrl={profilePhoto.url} cooldownUntil={profilePhoto.cooldownUntil} isAdmin={true} />
         <div className="catalog-filter-actions">
           <Link className="logout-button" href="/admin/usuarios">← Volver a usuarios</Link>
           <span className="specialty-level">{user.status === "pending" ? "Pendiente" : user.status === "approved" ? "Cuenta aprobada" : "Acceso rechazado"}</span>
