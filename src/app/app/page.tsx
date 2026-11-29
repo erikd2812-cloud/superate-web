@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { submitSpecialtyRequest } from "@/app/actions/specialty-requests";
+import { getProfilePhoto } from "@/lib/profile-photos";
+import { ProfilePhoto } from "@/components/profile-photo";
 
 export const metadata = {
   title: "Mi espacio",
@@ -40,6 +42,7 @@ export default async function AppHomePage({
 
   const { data: accessData } = await supabase.from("user_access").select("status").eq("user_id", authData.claims.sub).maybeSingle();
   if (accessData?.status !== "approved") redirect("/pending");
+  const profilePhoto = await getProfilePhoto(supabase, authData.claims.sub);
 
   const email =
     typeof authData.claims.email === "string"
@@ -104,6 +107,7 @@ export default async function AppHomePage({
           <span className="status-dot" /> SESIÓN AUTENTICADA
         </p>
         <h1>Tu espacio<br /><span>Supérate.</span></h1>
+        <div style={{ display: "flex", alignItems: "center", gap: 14, margin: "18px 0" }}><ProfilePhoto src={profilePhoto.url} size={54} /><span style={{ color: "#b0b6b2", fontSize: 13 }}>Tu perfil personal</span></div>
         <p className="intro">
           Has iniciado sesión como {accountName}. Explora el catálogo de especialidades
           y encuentra lo que quieres aprender.
