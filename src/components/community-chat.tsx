@@ -367,7 +367,7 @@ export default function CommunityChat({
                     </div>
                     {reply ? (
                       <div className={styles.replyQuote}>
-                        <strong>{reply.author_username}</strong>
+                        <strong>{reply.author_username}{reply.author_is_admin ? " 👑" : ""}</strong>
                         <span>{reply.deleted_at ? "Mensaje eliminado" : reply.body}</span>
                       </div>
                     ) : null}
@@ -413,7 +413,7 @@ export default function CommunityChat({
         <div className={styles.composer}>
           {replyMessage ? (
             <div className={styles.replyingTo}>
-              <span>Respondiendo a <strong>{replyMessage.author_username}</strong></span>
+              <span>Respondiendo a <strong>{replyMessage.author_username}{replyMessage.author_is_admin ? " 👑" : ""}</strong></span>
               <button type="button" onClick={() => setReplyTo(null)} aria-label="Cancelar respuesta">×</button>
             </div>
           ) : null}
