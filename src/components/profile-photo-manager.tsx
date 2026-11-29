@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { ProfilePhoto } from "@/components/profile-photo";
 
-export function ProfilePhotoManager({ userId, currentUrl, cooldownUntil, isAdmin = false }: {
+export function ProfilePhotoManager({ userId, currentUrl, currentObjectKey, cooldownUntil, isAdmin = false }: {
   userId: string;
   currentUrl: string | null;
+  currentObjectKey: string | null;
   cooldownUntil: string | null;
   isAdmin?: boolean;
 }) {
@@ -27,10 +28,12 @@ export function ProfilePhotoManager({ userId, currentUrl, cooldownUntil, isAdmin
     if (file.size > 3 * 1024 * 1024) {
       setError(true); setMessage("La imagen no puede superar los 3 MB."); return;
     }
+    const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
+    const objectKey = `${userId}/${crypto.randomUUID()}.${extension}`;
     setBusy(true);
     const supabase = createClient();
     const { error: uploadError } = await supabase.storage.from("profile-photos").upload(
-      `${userId}/avatar`, file, { upsert: true, contentType: file.type, cacheControl: "3600" },
+      objectKey, file, { upsert: false, contentType: file.type, cacheControl: "3600" },
     );
     if (uploadError) {
       setError(true);
@@ -39,17 +42,26 @@ export function ProfilePhotoManager({ userId, currentUrl, cooldownUntil, isAdmin
         ? "Solo puedes cambiar la fotografía una vez cada 30 días. Puedes volver a subir exactamente la misma imagen sin consumir otro cambio."
         : uploadMessage.includes("ROW-LEVEL SECURITY")
           ? "No tienes permiso para cambiar esta fotografía. Comprueba que la cuenta esté aprobada y que estés dentro del plazo permitido."
-          : "No se pudo guardar la fotografía. Comprueba la conexión e inténtalo de nuevo.");
+          : "No se pudo guardar la fotografía. Tu fotografía anterior permanece intacta.");
       setBusy(false);
       return;
     }
-    const { data: signed, error: signedError } = await supabase.storage.from("profile-photos").createSignedUrl(`${userId}/avatar`, 60 * 60);
+
+    const { error: cleanupError } = currentObjectKey
+      ? await supabase.storage.from("profile-photos").remove([currentObjectKey])
+      : { error: null };
+    const { data: signed, error: signedError } = await supabase.storage
+      .from("profile-photos").createSignedUrl(objectKey, 60 * 60);
+
     if (signedError || !signed?.signedUrl) {
       setError(true);
       setMessage("La fotografía se guardó, pero no se pudo actualizar su vista. Recarga la página.");
     } else {
       setPhotoUrl(signed.signedUrl);
-      setMessage("Fotografía actualizada correctamente.");
+      setError(Boolean(cleanupError));
+      setMessage(cleanupError
+        ? "La fotografía se actualizó, pero no se pudo eliminar la anterior. Ya no es visible y se podrá limpiar después."
+        : "Fotografía actualizada correctamente.");
     }
     setBusy(false);
     router.refresh();
