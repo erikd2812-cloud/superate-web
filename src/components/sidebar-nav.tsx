@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
+import { markCommunityChatRead } from "@/app/actions/community-chat";
+import { createClient } from "@/lib/supabase/client";
 
-type Props = { isAdmin: boolean; completedCount: number };
-type IconName = "home" | "book" | "clipboard" | "users" | "inbox" | "award" | "user" | "logout" | "menu" | "close";
+type Props = { isAdmin: boolean; completedCount: number; unreadCount: number; currentUserId: string };
+type IconName = "home" | "book" | "clipboard" | "users" | "inbox" | "award" | "user" | "logout" | "menu" | "close" | "messages";
 
 function Icon({ name }: { name: IconName }) {
   const common = { width: 19, height: 19, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true as const };
@@ -21,13 +23,15 @@ function Icon({ name }: { name: IconName }) {
     case "logout": return <svg {...common}><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>;
     case "menu": return <svg {...common}><path d="M3 6h18M3 12h18M3 18h18"/></svg>;
     case "close": return <svg {...common}><path d="m6 6 12 12M18 6 6 18"/></svg>;
+    case "messages": return <svg {...common}><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg>;
   }
 }
 
-export default function SidebarNav({ isAdmin, completedCount }: Props) {
+export default function SidebarNav({ isAdmin, completedCount, unreadCount, currentUserId }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [activeHash, setActiveHash] = useState("");
+  const [unread, setUnread] = useState(unreadCount);
   useEffect(() => {
     const syncHash = () => setActiveHash(window.location.hash);
     syncHash();
@@ -35,6 +39,19 @@ export default function SidebarNav({ isAdmin, completedCount }: Props) {
     return () => window.removeEventListener("hashchange", syncHash);
   }, []);
   const close = () => setOpen(false);
+  useEffect(() => setUnread(unreadCount), [unreadCount]);
+  useEffect(() => {
+    const supabase = createClient();
+    const channel = supabase.channel("community-sidebar-unread").on(
+      "postgres_changes",
+      { event: "INSERT", schema: "public", table: "community_messages" },
+      (payload) => {
+        const row = payload.new as { author_user_id?: string };
+        if (pathname !== "/app/chat" && row.author_user_id !== currentUserId) setUnread((value) => value + 1);
+      },
+    ).subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [currentUserId, pathname]);
   const active = (href: string) => {
     const [path, hash] = href.split("#");
     if (hash) return pathname === path && activeHash === `#${hash}`;
@@ -65,6 +82,9 @@ export default function SidebarNav({ isAdmin, completedCount }: Props) {
           {navLink("/app#catalog-title", "Especialidades", "book")}
           {navLink("/app/solicitudes", "Mis solicitudes", "clipboard")}
           {navLink("/app/completadas", "Completadas", "award", completedCount)}
+          <Link href="/app/chat" onClick={() => { setUnread(0); void markCommunityChatRead(); close(); }} className={`sidebar-link ${active("/app/chat") ? "is-active" : ""}`}>
+            <Icon name="messages"/><span>Chat grupal</span>{unread > 0 ? <span className="sidebar-count">{unread > 99 ? "99+" : unread}</span> : null}
+          </Link>
         </nav>
         {isAdmin ? (
           <>
