@@ -26,7 +26,7 @@ export default async function AccountPage() {
         <p className="eyebrow">PERFIL PRIVADO</p>
         <h1>Mi cuenta.</h1>
         <p className="intro">Consulta tus datos privados. Tu nombre completo, correo, fecha de nacimiento y teléfono solo son visibles para ti y la administración.</p>
-        <ProfilePhotoManager userId={data.claims.sub} currentUrl={profilePhoto.url} cooldownUntil={profilePhoto.cooldownUntil} isAdmin={isAdmin} />
+        <ProfilePhotoManager userId={data.claims.sub} currentUrl={profilePhoto.url} currentObjectKey={profilePhoto.objectKey} cooldownUntil={profilePhoto.cooldownUntil} isAdmin={isAdmin} />
         <div className="workspace-panel account-details">
           <p><span>Nombre completo</span><strong>{access.display_name || "No especificado"}</strong></p>
           <p><span>Correo electrónico</span><strong>{access.email || "—"}</strong></p>
