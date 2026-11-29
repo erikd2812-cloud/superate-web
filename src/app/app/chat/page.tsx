@@ -10,7 +10,7 @@ export default async function CommunityChatPage() {
   const supabase = await createClient();
   const { data: authData, error: authError } = await supabase.auth.getClaims();
   const userId = typeof authData?.claims?.sub === "string" ? authData.claims.sub : "";
-  if (authError || !userId) redirect("/login");
+  if (authError || !authData?.claims || !userId) redirect("/login");
 
   const email = typeof authData.claims.email === "string" ? authData.claims.email.toLowerCase() : "";
   const isAdmin = email === "edavid021129@gmail.com";
