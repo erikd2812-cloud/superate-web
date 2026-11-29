@@ -174,6 +174,11 @@ export default function CommunityChat({
       return;
     }
     const older = ((data ?? []) as ChatMessage[]).reverse();
+    const olderIds = older.map((message) => message.id);
+    const { data: olderReactions } = olderIds.length
+      ? await supabase.from("community_message_reactions").select("message_id, user_id, emoji").in("message_id", olderIds)
+      : { data: [] };
+    setReactions((current) => [...current, ...(olderReactions ?? [])]);
     setMessages((current) => [...older, ...current]);
     setHasMoreMessages(older.length === 100);
     requestAnimationFrame(() => {
