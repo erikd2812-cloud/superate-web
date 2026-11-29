@@ -7,7 +7,7 @@ function closingMarker(source: string, marker: FormatMarker, from: number): numb
   while (index !== -1) {
     if (source[index - 1] !== "\\") {
       const value = source.slice(from, index);
-      if (value.length > 0 && !/^\\s|\\s$/.test(value)) return index;
+      if (value.length > 0 && !/^\s|\s$/.test(value)) return index;
     }
     index = source.indexOf(marker, index + marker.length);
   }
