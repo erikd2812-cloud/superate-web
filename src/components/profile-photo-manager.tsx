@@ -20,53 +20,80 @@ export function ProfilePhotoManager({ userId, currentUrl, currentObjectKey, cool
   const [error, setError] = useState(false);
 
   async function upload(file?: File) {
-    if (!file) return;
+    if (!file || busy) return;
     setMessage("");
     setError(false);
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setError(true); setMessage("Elige una imagen JPEG, PNG o WebP."); return;
+      setError(true);
+      setMessage("Elige una imagen JPEG, PNG o WebP.");
+      return;
     }
     if (file.size > 3 * 1024 * 1024) {
-      setError(true); setMessage("La imagen no puede superar los 3 MB."); return;
-    }
-    const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
-    const objectKey = `${userId}/${crypto.randomUUID()}.${extension}`;
-    setBusy(true);
-    const supabase = createClient();
-    const { error: uploadError } = await supabase.storage.from("profile-photos").upload(
-      objectKey, file, { upsert: false, contentType: file.type, cacheControl: "3600" },
-    );
-    if (uploadError) {
       setError(true);
-      const uploadMessage = uploadError.message.toUpperCase();
-      setMessage(uploadMessage.includes("PROFILE_PHOTO_COOLDOWN")
-        ? "Solo puedes cambiar la fotografía una vez cada 30 días. Puedes volver a subir exactamente la misma imagen sin consumir otro cambio."
-        : uploadMessage.includes("ROW-LEVEL SECURITY")
-          ? "No tienes permiso para cambiar esta fotografía. Comprueba que la cuenta esté aprobada y que estés dentro del plazo permitido."
-          : "No se pudo guardar la fotografía. Tu fotografía anterior permanece intacta.");
-      setBusy(false);
+      setMessage("La imagen no puede superar los 3 MB.");
       return;
     }
 
-    setActiveObjectKey(objectKey);
-    const { error: cleanupError } = activeObjectKey
-      ? await supabase.storage.from("profile-photos").remove([activeObjectKey])
-      : { error: null };
-    const { data: signed, error: signedError } = await supabase.storage
-      .from("profile-photos").createSignedUrl(objectKey, 60 * 60);
+    const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
+    const objectKey = `${userId}/${crypto.randomUUID()}.${extension}`;
+    setBusy(true);
 
-    if (signedError || !signed?.signedUrl) {
-      setError(true);
-      setMessage("La fotografía se guardó, pero no se pudo actualizar su vista. Recarga la página.");
-    } else {
+    try {
+      const supabase = createClient();
+      const { error: uploadError } = await supabase.storage.from("profile-photos").upload(
+        objectKey,
+        file,
+        { upsert: false, contentType: file.type, cacheControl: "3600" },
+      );
+
+      if (uploadError) {
+        const uploadMessage = uploadError.message.toUpperCase();
+        setError(true);
+        setMessage(uploadMessage.includes("PROFILE_PHOTO_COOLDOWN")
+          ? "Solo puedes cambiar la fotografía una vez cada 30 días. Puedes volver a subir exactamente la misma imagen sin consumir otro cambio."
+          : uploadMessage.includes("ROW-LEVEL SECURITY")
+            ? "No tienes permiso para cambiar esta fotografía. Comprueba que la cuenta esté aprobada y que estés dentro del plazo permitido."
+            : `No se pudo guardar la fotografía. ${uploadError.message}`);
+        return;
+      }
+
+      // El trigger de Storage registra la nueva clave activa en profile_photo_assets.
+      setActiveObjectKey(objectKey);
+      const { data: signed, error: signedError } = await supabase.storage
+        .from("profile-photos")
+        .createSignedUrl(objectKey, 60 * 60);
+
+      if (signedError || !signed?.signedUrl) {
+        setError(true);
+        setMessage(signedError
+          ? `La imagen llegó al almacenamiento, pero no se pudo generar su vista: ${signedError.message}`
+          : "La imagen llegó al almacenamiento, pero no se pudo generar su vista. Recarga la página.");
+        router.refresh();
+        return;
+      }
+
       setPhotoUrl(signed.signedUrl);
-      setError(Boolean(cleanupError));
-      setMessage(cleanupError
-        ? "La fotografía se actualizó, pero no se pudo eliminar la anterior. Ya no es visible y se podrá limpiar después."
+      let cleanupFailed = false;
+      if (activeObjectKey && activeObjectKey !== objectKey) {
+        const { error: cleanupError } = await supabase.storage
+          .from("profile-photos")
+          .remove([activeObjectKey]);
+        cleanupFailed = Boolean(cleanupError);
+      }
+      setError(cleanupFailed);
+      setMessage(cleanupFailed
+        ? "La fotografía se actualizó, pero no se pudo eliminar la anterior. La nueva ya está activa."
         : "Fotografía actualizada correctamente.");
+      router.refresh();
+    } catch (cause) {
+      setError(true);
+      const detail = cause instanceof Error && cause.message
+        ? cause.message
+        : "Error de conexión o respuesta inesperada del servicio.";
+      setMessage(`No se pudo completar la carga: ${detail}. Comprueba tu conexión e inténtalo de nuevo.`);
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
-    router.refresh();
   }
 
   const until = cooldownUntil ? new Date(cooldownUntil).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }) : null;
@@ -82,7 +109,7 @@ export function ProfilePhotoManager({ userId, currentUrl, currentObjectKey, cool
           {busy ? "Guardando…" : "Elegir fotografía"}
           <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => { void upload(event.target.files?.[0]); event.currentTarget.value = ""; }} style={{ display: "none" }} />
         </label>
-        {message ? <p role={error ? "alert" : "status"} style={{ color: error ? "#ffaaa4" : "#f0c47a", fontSize: 12, marginBottom: 0 }}>{message}</p> : null}
+        {message ? <p role={error ? "alert" : "status"} style={{ color: error ? "#ffaaa4" : "#f0c47a", fontSize: 12, marginBottom: 0, overflowWrap: "anywhere" }}>{message}</p> : null}
       </div>
     </div>
   );
