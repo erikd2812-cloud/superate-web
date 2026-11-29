@@ -256,6 +256,7 @@ export default function CommunityChat({
   }
 
   async function moderate(member: Member, action: "mute" | "unmute" | "block" | "unblock") {
+    if (action === "block" && !window.confirm(`¿Bloquear a ${member.username} para impedirle participar en el chat?`)) return;
     let until: string | null = null;
     if (action === "mute") until = new Date(Date.now() + 60 * 60 * 1000).toISOString();
     const result = await setCommunityUserRestriction(member.user_id, action, until);
@@ -391,7 +392,7 @@ export default function CommunityChat({
                         ) : null}
                         <div className={styles.messageActions}>
                           <div className={styles.emojiActions}>
-                            {EMOJIS.slice(0, 5).map((emoji) => <button key={emoji} type="button" aria-label={`Reaccionar ${emoji}`} onClick={() => react(message.id, emoji)}>{emoji}</button>)}
+                            {EMOJIS.map((emoji) => <button key={emoji} type="button" aria-label={`Reaccionar ${emoji}`} onClick={() => react(message.id, emoji)}>{emoji}</button>)}
                           </div>
                           <button type="button" onClick={() => { setReplyTo(message.id); setDraft(""); }}>Responder</button>
                           {isOwn ? <button type="button" onClick={() => { setEditingId(message.id); setEditDraft(message.body ?? ""); }}>Editar</button> : null}
