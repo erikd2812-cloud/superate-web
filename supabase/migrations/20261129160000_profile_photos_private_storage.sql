@@ -152,13 +152,3 @@ with check (
   )
 );
 
-drop policy if exists "Profile photos deletable by owner or admin" on storage.objects;
-create policy "Profile photos deletable by owner or admin"
-on storage.objects for delete to authenticated
-using (
-  bucket_id = 'profile-photos'
-  and (
-    name = (select auth.uid())::text || '/avatar'
-    or (select public.is_profile_photo_admin())
-  )
-);
