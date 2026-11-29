@@ -69,6 +69,11 @@ create policy "Community admins can read chat restrictions"
   on public.community_chat_restrictions for select to authenticated
   using ((select public.is_community_admin()));
 
+drop policy if exists "Users can read own chat restrictions" on public.community_chat_restrictions;
+create policy "Users can read own chat restrictions"
+  on public.community_chat_restrictions for select to authenticated
+  using (user_id = (select auth.uid()));
+
 drop policy if exists "Approved members can read community messages" on public.community_messages;
 create policy "Approved members can read community messages"
   on public.community_messages for select to authenticated
