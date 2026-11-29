@@ -107,7 +107,7 @@ export default async function AppHomePage({
           <span className="status-dot" /> SESIÓN AUTENTICADA
         </p>
         <h1>Tu espacio<br /><span>Supérate.</span></h1>
-        <div style={{ display: "flex", alignItems: "center", gap: 14, margin: "18px 0" }}><ProfilePhoto src={profilePhoto.url} size={54} /><span style={{ color: "#b0b6b2", fontSize: 13 }}>Tu perfil personal</span></div>
+        <div style={{ display: "flex", alignItems: "center", gap: 14, margin: "18px 0" }}><Link href="/app/cuenta" aria-label="Abrir Mi cuenta" title="Abrir Mi cuenta" style={{ display: "inline-flex", borderRadius: "50%", cursor: "pointer" }}><ProfilePhoto src={profilePhoto.url} size={54} /></Link><span style={{ color: "#b0b6b2", fontSize: 13 }}>Tu perfil personal</span></div>
         <p className="intro">
           Has iniciado sesión como {accountName}. Explora el catálogo de especialidades
           y encuentra lo que quieres aprender.
