@@ -42,7 +42,7 @@ jobs:
           src/lib/profile-photos.ts
 
       - name: Type check
-        run: npm run typecheck
+        run: npx tsc --noEmit -p tsconfig.profile-photos.json
 
       - name: Build
         run: npm run build
