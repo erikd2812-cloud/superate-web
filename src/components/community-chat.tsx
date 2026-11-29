@@ -563,6 +563,7 @@ export default function CommunityChat({
                           <button type="button" aria-label="Monoespaciado" onClick={() => applyEditFormat("`")}>{"`"}</button>
                           <button type="button" aria-label="Mayúsculas" onClick={() => applyEditFormat("!")}>Aa</button>
                         </div>
+                        <p className={styles.formatHint}>Símbolos: *negrita* · _cursiva_ · ~tachado~ · `monoespaciado` · !MAYÚSCULAS!</p>
                         <textarea ref={editDraftRef} value={editDraft} onChange={(event) => setEditDraft(event.target.value)} maxLength={2000}/>
                         {editDraft.trim() ? <div className={styles.formatPreview}><span>Vista previa</span><p>{renderCommunityMessage(editDraft)}</p></div> : null}
                         <div><button type="button" onClick={() => saveEdit(message.id)} disabled={busy}>Guardar</button><button type="button" onClick={() => setEditingId(null)}>Cancelar</button></div>
@@ -621,6 +622,7 @@ export default function CommunityChat({
             <button type="button" aria-label="Monoespaciado" onClick={() => applyDraftFormat("`")}>{"`"}</button>
             <button type="button" aria-label="Mayúsculas" onClick={() => applyDraftFormat("!")}>Aa</button>
           </div>
+          <p className={styles.formatHint}>Símbolos: *negrita* · _cursiva_ · ~tachado~ · `monoespaciado` · !MAYÚSCULAS!</p>
           <textarea
             ref={draftRef}
             value={draft}
