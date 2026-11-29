@@ -14,6 +14,7 @@ export function ProfilePhotoManager({ userId, currentUrl, currentObjectKey, cool
 }) {
   const router = useRouter();
   const [photoUrl, setPhotoUrl] = useState(currentUrl);
+  const [activeObjectKey, setActiveObjectKey] = useState(currentObjectKey);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState(false);
@@ -47,8 +48,9 @@ export function ProfilePhotoManager({ userId, currentUrl, currentObjectKey, cool
       return;
     }
 
-    const { error: cleanupError } = currentObjectKey
-      ? await supabase.storage.from("profile-photos").remove([currentObjectKey])
+    setActiveObjectKey(objectKey);
+    const { error: cleanupError } = activeObjectKey
+      ? await supabase.storage.from("profile-photos").remove([activeObjectKey])
       : { error: null };
     const { data: signed, error: signedError } = await supabase.storage
       .from("profile-photos").createSignedUrl(objectKey, 60 * 60);
