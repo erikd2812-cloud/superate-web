@@ -7,13 +7,14 @@ export default async function AppSidebar() {
   const userId = typeof data?.claims?.sub === "string" ? data.claims.sub : "";
   const email = typeof data?.claims?.email === "string" ? data.claims.email.toLowerCase() : "";
   let completedCount = 0;
+  let chatUnreadCount = 0;
   if (userId) {
-    const { count } = await supabase
-      .from("specialty_requests")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", userId)
-      .eq("status", "approved");
+    const [{ count }, { data: unreadCount }] = await Promise.all([
+      supabase.from("specialty_requests").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "approved"),
+      supabase.rpc("community_get_unread_count"),
+    ]);
     completedCount = count ?? 0;
+    chatUnreadCount = Number(unreadCount ?? 0);
   }
-  return <SidebarNav isAdmin={email === "edavid021129@gmail.com"} completedCount={completedCount} />;
+  return <SidebarNav isAdmin={email === "edavid021129@gmail.com"} completedCount={completedCount} chatUnreadCount={chatUnreadCount} />;
 }
