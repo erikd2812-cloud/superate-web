@@ -496,7 +496,12 @@ export default function CommunityChat({
           <strong>Mensajes fijados</strong>
           {pinnedMessages.map((message) => (
             <p key={message.id}>
-              <span>{message.author_username}{message.author_is_admin ? " 👑" : ""}:</span> {renderCommunityMessage(message.body ?? "")}
+              <span>{message.author_username}{message.author_is_admin ? " 👑" : ""}:</span>
+              {userBadges.filter((item) => item.user_id === message.author_user_id).map((assignment) => {
+                const badge = badgeCatalog.find((item) => item.id === assignment.badge_id);
+                return badge ? <span key={badge.id} className={styles.userBadge} style={{ color: badge.color, borderColor: badge.color, backgroundColor: `${badge.color}18` }}>{badge.name}</span> : null;
+              })}
+              {" "}{renderCommunityMessage(message.body ?? "")}
             </p>
           ))}
         </section>
@@ -551,6 +556,10 @@ export default function CommunityChat({
                     {reply ? (
                       <div className={styles.replyQuote}>
                         <strong>{reply.author_username}{reply.author_is_admin ? " 👑" : ""}</strong>
+                        {userBadges.filter((item) => item.user_id === reply.author_user_id).map((assignment) => {
+                          const badge = badgeCatalog.find((item) => item.id === assignment.badge_id);
+                          return badge ? <span key={badge.id} className={styles.userBadge} style={{ color: badge.color, borderColor: badge.color, backgroundColor: `${badge.color}18` }}>{badge.name}</span> : null;
+                        })}
                         <span>{reply.deleted_at ? "Mensaje eliminado" : renderCommunityMessage(reply.body ?? "")}</span>
                       </div>
                     ) : null}
