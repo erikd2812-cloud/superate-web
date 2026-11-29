@@ -186,6 +186,10 @@ declare
   v_message public.community_messages;
 begin
   if v_uid is null then raise exception 'Debes iniciar sesión.'; end if;
+  if not exists (select 1 from public.user_access ua where ua.user_id = v_uid and ua.status = 'approved')
+     or exists (select 1 from public.community_chat_restrictions cr where cr.user_id = v_uid and cr.blocked_at is not null) then
+    raise exception 'No tienes acceso para editar mensajes.';
+  end if;
   if p_body is null or char_length(trim(p_body)) < 1 or char_length(trim(p_body)) > 2000 then
     raise exception 'El mensaje debe tener entre 1 y 2000 caracteres.';
   end if;
@@ -363,6 +367,18 @@ begin
 end;
 $$;
 
+create table if not exists public.community_chat_reads (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  last_read_at timestamptz not null default now()
+);
+alter table public.community_chat_reads enable row level security;
+revoke all on public.community_chat_reads from anon, authenticated;
+grant select on public.community_chat_reads to authenticated;
+drop policy if exists "Users can read own community chat read state" on public.community_chat_reads;
+create policy "Users can read own community chat read state"
+  on public.community_chat_reads for select to authenticated
+  using (user_id = (select auth.uid()));
+
 create or replace function public.community_mark_chat_read()
 returns void
 language plpgsql
@@ -380,18 +396,6 @@ begin
   on conflict (user_id) do update set last_read_at = excluded.last_read_at;
 end;
 $$;
-
-create table if not exists public.community_chat_reads (
-  user_id uuid primary key references auth.users(id) on delete cascade,
-  last_read_at timestamptz not null default now()
-);
-alter table public.community_chat_reads enable row level security;
-revoke all on public.community_chat_reads from anon, authenticated;
-grant select on public.community_chat_reads to authenticated;
-drop policy if exists "Users can read own community chat read state" on public.community_chat_reads;
-create policy "Users can read own community chat read state"
-  on public.community_chat_reads for select to authenticated
-  using (user_id = (select auth.uid()));
 
 create or replace function public.community_get_unread_count()
 returns bigint
