@@ -40,11 +40,22 @@ export function ProfilePhotoManager({ userId, currentUrl, currentObjectKey, cool
 
     try {
       const supabase = createClient();
-      const { error: uploadError } = await supabase.storage.from("profile-photos").upload(
+      let uploadTimeout: ReturnType<typeof setTimeout> | undefined;
+      const uploadRequest = supabase.storage.from("profile-photos").upload(
         objectKey,
         file,
         { upsert: false, contentType: file.type, cacheControl: "3600" },
       );
+      const uploadDeadline = new Promise<never>((_, reject) => {
+        uploadTimeout = setTimeout(() => reject(new Error("La carga superó los 45 segundos sin respuesta del servidor.")), 45_000);
+      });
+      let uploadResult: Awaited<typeof uploadRequest>;
+      try {
+        uploadResult = await Promise.race([uploadRequest, uploadDeadline]);
+      } finally {
+        if (uploadTimeout) clearTimeout(uploadTimeout);
+      }
+      const { error: uploadError } = uploadResult;
 
       if (uploadError) {
         const uploadMessage = uploadError.message.toUpperCase();
@@ -90,7 +101,9 @@ export function ProfilePhotoManager({ userId, currentUrl, currentObjectKey, cool
       const detail = cause instanceof Error && cause.message
         ? cause.message
         : "Error de conexión o respuesta inesperada del servicio.";
-      setMessage(`No se pudo completar la carga: ${detail}. Comprueba tu conexión e inténtalo de nuevo.`);
+      setMessage(detail.includes("45 segundos")
+        ? "La carga lleva más de 45 segundos sin respuesta. No selecciones otra imagen todavía: espera un minuto y recarga la página para comprobar si el servidor terminó de guardarla."
+        : `No se pudo completar la carga: ${detail}. Comprueba tu conexión e inténtalo de nuevo.`);
     } finally {
       setBusy(false);
     }
