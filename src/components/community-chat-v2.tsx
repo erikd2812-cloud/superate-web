@@ -119,18 +119,30 @@ export default function CommunityChatV2({ currentUserId, currentUsername, isAdmi
 
   useEffect(() => { void loadData(true); }, [loadData]);
   useEffect(() => {
-    const supabase = createClient();
-    const channel = supabase.channel("community-chat-v2")
-      .on("postgres_changes",{event:"*",schema:"public",table:"community_messages"},payload => {
-        const row = (payload.new ?? payload.old) as Partial<Message>;
-        if (payload.eventType === "INSERT" && row.author_user_id !== currentUserId && !nearBottom.current) setNewMessages(true);
-        void loadData(false);
-      })
-      .on("postgres_changes",{event:"*",schema:"public",table:"community_message_reactions"},() => { void loadData(false); })
-      .on("postgres_changes",{event:"*",schema:"public",table:"community_badges"},() => { void loadData(false); })
-      .on("postgres_changes",{event:"*",schema:"public",table:"community_user_badges"},() => { void loadData(false); })
-      .subscribe(status => setRealtimeState(status === "SUBSCRIBED" ? "En vivo" : status === "CHANNEL_ERROR" ? "Reconectando…" : "Conectando…"));
-    return () => { void supabase.removeChannel(channel); };
+    let supabase: ReturnType<typeof createClient> | null = null;
+    let channel: ReturnType<ReturnType<typeof createClient>["channel"]> | null = null;
+    try {
+      // Realtime is optional for the chat to render. A browser-client setup
+      // failure must not crash the entire route after its first paint.
+      supabase = createClient();
+      channel = supabase.channel("community-chat-v2")
+        .on("postgres_changes",{event:"*",schema:"public",table:"community_messages"},payload => {
+          const row = (payload.new ?? payload.old) as Partial<Message>;
+          if (payload.eventType === "INSERT" && row.author_user_id !== currentUserId && !nearBottom.current) setNewMessages(true);
+          void loadData(false);
+        })
+        .on("postgres_changes",{event:"*",schema:"public",table:"community_message_reactions"},() => { void loadData(false); })
+        .on("postgres_changes",{event:"*",schema:"public",table:"community_badges"},() => { void loadData(false); })
+        .on("postgres_changes",{event:"*",schema:"public",table:"community_user_badges"},() => { void loadData(false); })
+        .subscribe(status => setRealtimeState(status === "SUBSCRIBED" ? "En vivo" : status === "CHANNEL_ERROR" ? "Reconectando…" : "Conectando…"));
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "No se pudo iniciar la conexión en vivo.";
+      setRealtimeState("Sin conexión en vivo");
+      setLoadError(message || "No se pudo iniciar la conexión en vivo.");
+    }
+    return () => {
+      if (supabase && channel) void supabase.removeChannel(channel);
+    };
   }, [currentUserId, loadData]);
   useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 30000); return () => window.clearInterval(id); }, []);
   useEffect(() => { if (!loading && messages.length) bottomRef.current?.scrollIntoView({block:"end"}); }, [loading]);
