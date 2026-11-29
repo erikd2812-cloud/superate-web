@@ -260,3 +260,6 @@ h1 span { color: var(--green); }
   .bulk-results p { flex-direction: column; gap: 3px; }
   .bulk-results p span:last-child { text-align: left; }
 }
+
+.sidebar-chat-shortcut { position: relative; }
+.sidebar-chat-unread { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; min-width: 19px; height: 19px; padding: 0 4px; border: 2px solid #1a2730; border-radius: 999px; color: #fff; background: #d94a43; font-size: 10px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
