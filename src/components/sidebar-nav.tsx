@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
 
-type Props = { isAdmin: boolean; completedCount: number };
+type Props = { isAdmin: boolean; completedCount: number; chatUnreadCount: number };
 type IconName = "home" | "book" | "clipboard" | "users" | "inbox" | "award" | "user" | "logout" | "menu" | "close" | "messages";
 
 function Icon({ name }: { name: IconName }) {
@@ -25,7 +25,7 @@ function Icon({ name }: { name: IconName }) {
   }
 }
 
-export default function SidebarNav({ isAdmin, completedCount }: Props) {
+export default function SidebarNav({ isAdmin, completedCount, chatUnreadCount }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [activeHash, setActiveHash] = useState("");
@@ -53,7 +53,7 @@ export default function SidebarNav({ isAdmin, completedCount }: Props) {
       <button className="sidebar-mobile-toggle" type="button" aria-label={open ? "Cerrar menú" : "Abrir menú"} aria-expanded={open} onClick={() => setOpen(!open)}>
         <Icon name={open ? "close" : "menu"}/>
       </button>
-      {pathname === "/app" ? <Link href="/app/chat" className="sidebar-chat-shortcut" aria-label="Abrir chat grupal" title="Chat grupal"><Icon name="messages"/></Link> : null}
+      {pathname === "/app" ? <Link href="/app/chat" className="sidebar-chat-shortcut" aria-label={chatUnreadCount > 0 ? "Abrir chat grupal, "+chatUnreadCount+" mensajes sin leer" : "Abrir chat grupal"} title="Chat grupal"><Icon name="messages"/>{chatUnreadCount > 0 ? <span className="sidebar-chat-unread">{chatUnreadCount > 99 ? "99+" : chatUnreadCount}</span> : null}</Link> : null}
       {open ? <button className="sidebar-backdrop" aria-label="Cerrar menú" onClick={close}/> : null}
       <aside className={`app-sidebar ${open ? "sidebar-open" : ""}`}>
         <Link href="/app" className="sidebar-brand" onClick={close}>
