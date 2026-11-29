@@ -25,7 +25,8 @@ create index if not exists community_user_badges_badge_idx
 alter table public.community_badges enable row level security;
 alter table public.community_user_badges enable row level security;
 revoke all on public.community_badges, public.community_user_badges from anon, authenticated;
-grant select on public.community_badges, public.community_user_badges to authenticated;
+grant select (id, name, color) on public.community_badges to authenticated;
+grant select (user_id, badge_id) on public.community_user_badges to authenticated;
 
 drop policy if exists "Approved chat members can read community badges" on public.community_badges;
 create policy "Approved chat members can read community badges"
