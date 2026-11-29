@@ -34,9 +34,12 @@ export function ProfilePhotoManager({ userId, currentUrl, cooldownUntil, isAdmin
     );
     if (uploadError) {
       setError(true);
-      setMessage(uploadError.message.toLowerCase().includes("row-level security")
-        ? "No puedes cambiar esta fotografía todavía. Si ya la cambiaste, espera a que termine el plazo de 30 días."
-        : "No se pudo guardar la fotografía. Comprueba la conexión e inténtalo de nuevo.");
+      const uploadMessage = uploadError.message.toUpperCase();
+      setMessage(uploadMessage.includes("PROFILE_PHOTO_COOLDOWN")
+        ? "Solo puedes cambiar la fotografía una vez cada 30 días. Puedes volver a subir exactamente la misma imagen sin consumir otro cambio."
+        : uploadMessage.includes("ROW-LEVEL SECURITY")
+          ? "No tienes permiso para cambiar esta fotografía. Comprueba que la cuenta esté aprobada y que estés dentro del plazo permitido."
+          : "No se pudo guardar la fotografía. Comprueba la conexión e inténtalo de nuevo.");
       setBusy(false);
       return;
     }
