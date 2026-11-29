@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type ProfilePhotoData = {
   url: string | null;
+  objectKey: string | null;
   changedAt: string | null;
   cooldownUntil: string | null;
 };
@@ -12,20 +13,21 @@ export async function getProfilePhoto(
 ): Promise<ProfilePhotoData> {
   const { data: metadata } = await supabase
     .from("profile_photo_metadata")
-    .select("changed_at")
+    .select("object_key,changed_at")
     .eq("user_id", userId)
     .maybeSingle();
 
-  const { data: signed } = await supabase.storage
-    .from("profile-photos")
-    .createSignedUrl(`${userId}/avatar`, 60 * 60);
+  const objectKey = metadata?.object_key ?? null;
+  const { data: signed } = objectKey
+    ? await supabase.storage.from("profile-photos").createSignedUrl(objectKey, 60 * 60)
+    : { data: null };
 
   const changedAt = metadata?.changed_at ?? null;
   const cooldownUntil = changedAt
     ? new Date(new Date(changedAt).getTime() + 30 * 24 * 60 * 60 * 1000).toISOString()
     : null;
 
-  return { url: signed?.signedUrl ?? null, changedAt, cooldownUntil };
+  return { url: signed?.signedUrl ?? null, objectKey, changedAt, cooldownUntil };
 }
 
 export async function getProfilePhotos(
@@ -35,14 +37,13 @@ export async function getProfilePhotos(
   if (!userIds.length) return new Map();
   const { data } = await supabase
     .from("profile_photo_metadata")
-    .select("user_id")
+    .select("user_id,object_key")
     .in("user_id", userIds);
-  const ids = (data ?? []).map((row) => row.user_id);
-  const entries = await Promise.all(ids.map(async (id) => {
+  const entries = await Promise.all((data ?? []).map(async (row) => {
     const { data: signed } = await supabase.storage
       .from("profile-photos")
-      .createSignedUrl(`${id}/avatar`, 60 * 60);
-    return [id, signed?.signedUrl ?? ""] as const;
+      .createSignedUrl(row.object_key, 60 * 60);
+    return [row.user_id, signed?.signedUrl ?? ""] as const;
   }));
   return new Map(entries.filter((entry) => Boolean(entry[1])));
 }
