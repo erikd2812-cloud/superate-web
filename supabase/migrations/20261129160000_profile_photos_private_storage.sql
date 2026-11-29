@@ -67,7 +67,7 @@ begin
       etag = excluded.etag,
       changed_at = case
         when v_is_admin then public.profile_photo_metadata.changed_at
-        when public.profile_photo_metadata.etag is distinct from excluded.etag then now()
+        when profile_photo_metadata.etag is distinct from excluded.etag then now()
         else public.profile_photo_metadata.changed_at
       end,
       updated_at = now();
