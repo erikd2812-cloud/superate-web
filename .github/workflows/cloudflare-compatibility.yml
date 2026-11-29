@@ -2,7 +2,7 @@ name: Cloudflare compatibility and build checks
 
 on:
   push:
-    branches: [cloudflare-migration, profile-photos]
+    branches: [cloudflare-migration]
   workflow_dispatch:
 
 permissions:
@@ -31,23 +31,13 @@ jobs:
         run: npx --yes vinext check
 
       - name: TypeScript type check
-        run: npx tsc --noEmit -p tsconfig.profile-photos.json
+        run: npm run typecheck
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
 
       - name: ESLint
-        run: >-
-          npx eslint
-          'src/app/admin/usuarios/[userId]/page.tsx'
-          src/app/admin/usuarios/page.tsx
-          src/app/app/cuenta/page.tsx
-          src/app/app/page.tsx
-          src/components/app-sidebar.tsx
-          src/components/profile-photo-manager.tsx
-          src/components/profile-photo.tsx
-          src/components/sidebar-nav.tsx
-          src/lib/profile-photos.ts
+        run: npm run lint
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
