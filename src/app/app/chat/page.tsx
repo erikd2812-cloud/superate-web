@@ -51,7 +51,7 @@ export default async function CommunityChatPage() {
   const { data: newestMessages, error: messagesError } = await supabase
     .from("community_messages")
     .select("id, author_user_id, author_username, author_is_admin, body, reply_to_id, is_announcement, pinned_at, created_at, edited_at, deleted_at")
-    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(100);
 
   if (messagesError) {
