@@ -42,8 +42,9 @@ function UserBadges({ userId, assignments, catalog, onRemove }: {
   })}</span>;
 }
 
-export default function CommunityChatV2({ currentUserId, currentUsername, isAdmin, mutedUntil }: {
+export default function CommunityChatV2({ currentUserId, currentUsername, isAdmin, mutedUntil, supabaseUrl, supabasePublishableKey }: {
   currentUserId: string; currentUsername: string; isAdmin: boolean; mutedUntil: string | null;
+  supabaseUrl: string; supabasePublishableKey: string;
 }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [pinned, setPinned] = useState<Message[]>([]);
@@ -82,7 +83,7 @@ export default function CommunityChatV2({ currentUserId, currentUsername, isAdmi
     if (showSpinner) setLoading(true);
     setLoadError("");
     try {
-      const supabase = createClient();
+      const supabase = createClient(supabaseUrl, supabasePublishableKey);
       const [messageResult, pinnedResult, badgeResult, assignmentResult, memberResult] = await Promise.all([
         supabase.from("community_messages").select(SELECT_MESSAGE).order("id",{ascending:false}).limit(100),
         supabase.from("community_messages").select(SELECT_MESSAGE).not("pinned_at","is",null).is("deleted_at",null).order("pinned_at",{ascending:false}).limit(100),
@@ -124,7 +125,7 @@ export default function CommunityChatV2({ currentUserId, currentUsername, isAdmi
     try {
       // Realtime is optional for the chat to render. A browser-client setup
       // failure must not crash the entire route after its first paint.
-      supabase = createClient();
+      supabase = createClient(supabaseUrl, supabasePublishableKey);
       channel = supabase.channel("community-chat-v2")
         .on("postgres_changes",{event:"*",schema:"public",table:"community_messages"},payload => {
           const row = (payload.new ?? payload.old) as Partial<Message>;
@@ -208,7 +209,7 @@ export default function CommunityChatV2({ currentUserId, currentUsername, isAdmi
     setLoadingOlder(true);
     const container=scrollRef.current, oldHeight=container?.scrollHeight ?? 0;
     try {
-      const supabase=createClient();
+      const supabase=createClient(supabaseUrl, supabasePublishableKey);
       const {data,error:queryError}=await supabase.from("community_messages").select(SELECT_MESSAGE).lt("id",messages[0].id).order("id",{ascending:false}).limit(100);
       if(queryError) throw queryError;
       const older=(data ?? []).slice().reverse() as Message[];
