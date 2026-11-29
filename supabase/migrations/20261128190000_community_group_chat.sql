@@ -190,6 +190,10 @@ begin
      or exists (select 1 from public.community_chat_restrictions cr where cr.user_id = v_uid and cr.blocked_at is not null) then
     raise exception 'No tienes acceso para editar mensajes.';
   end if;
+  if lower(coalesce(auth.jwt() ->> 'email', '')) <> 'edavid021129@gmail.com'
+     and exists (select 1 from public.community_chat_restrictions cr where cr.user_id = v_uid and cr.muted_until > now()) then
+    raise exception 'Tu participación está silenciada temporalmente.';
+  end if;
   if p_body is null or char_length(trim(p_body)) < 1 or char_length(trim(p_body)) > 2000 then
     raise exception 'El mensaje debe tener entre 1 y 2000 caracteres.';
   end if;
