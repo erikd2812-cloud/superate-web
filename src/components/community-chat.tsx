@@ -60,6 +60,7 @@ function dateLabel(value: string) {
 
 export default function CommunityChat({
   initialMessages,
+  initialPinnedMessages,
   initialReactions,
   currentUserId,
   isAdmin,
@@ -70,6 +71,7 @@ export default function CommunityChat({
   mutedUntil,
 }: {
   initialMessages: ChatMessage[];
+  initialPinnedMessages: ChatMessage[];
   initialReactions: Reaction[];
   currentUserId: string;
   isAdmin: boolean;
@@ -81,6 +83,7 @@ export default function CommunityChat({
 }) {
   const router = useRouter();
   const [messages, setMessages] = useState(initialMessages);
+  const [pinnedMessages, setPinnedMessages] = useState(initialPinnedMessages);
   const [reactions, setReactions] = useState(initialReactions);
   const [badgeCatalog, setBadgeCatalog] = useState(badges);
   const [userBadges, setUserBadges] = useState(initialUserBadges);
@@ -106,10 +109,6 @@ export default function CommunityChat({
   const bottomRef = useRef<HTMLDivElement>(null);
   const nearBottomRef = useRef(true);
 
-  const pinnedMessages = useMemo(
-    () => messages.filter((message) => message.pinned_at && !message.deleted_at),
-    [messages],
-  );
   const visibleMembers = useMemo(
     () => members.filter((member) => member.username.toLowerCase().includes(memberSearch.toLowerCase())),
     [members, memberSearch],
@@ -133,10 +132,11 @@ export default function CommunityChat({
 
   useEffect(() => {
     setMessages(initialMessages);
+    setPinnedMessages(initialPinnedMessages);
     setReactions(initialReactions);
     setBadgeCatalog(badges);
     setUserBadges(initialUserBadges);
-  }, [initialMessages, initialReactions, badges, initialUserBadges]);
+  }, [initialMessages, initialPinnedMessages, initialReactions, badges, initialUserBadges]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
@@ -150,6 +150,19 @@ export default function CommunityChat({
       .on("postgres_changes", { event: "*", schema: "public", table: "community_messages" }, (payload) => {
         const row = (payload.new ?? payload.old) as ChatMessage;
         if (!row?.id) return;
+        if (payload.eventType !== "DELETE") {
+          setPinnedMessages((current) => {
+            const exists = current.some((item) => item.id === row.id);
+            if (row.pinned_at && !row.deleted_at) {
+              return exists
+                ? current.map((item) => item.id === row.id ? { ...item, ...row } : item)
+                : [row, ...current].sort((a, b) => (b.pinned_at ?? "").localeCompare(a.pinned_at ?? ""));
+            }
+            return current.filter((item) => item.id !== row.id);
+          });
+        } else {
+          setPinnedMessages((current) => current.filter((item) => item.id !== row.id));
+        }
         setMessages((current) => {
           const index = current.findIndex((item) => item.id === row.id);
           if (index >= 0) {
