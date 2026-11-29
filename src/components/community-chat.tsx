@@ -100,6 +100,11 @@ export default function CommunityChat({
   }, []);
 
   useEffect(() => {
+    setMessages(initialMessages);
+    setReactions(initialReactions);
+  }, [initialMessages, initialReactions]);
+
+  useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
     markRead();
   }, [markRead]);
