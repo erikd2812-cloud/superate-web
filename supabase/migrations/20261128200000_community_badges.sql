@@ -35,6 +35,7 @@ create policy "Approved chat members can read community badges"
     or (
       exists (select 1 from public.user_access ua where ua.user_id = (select auth.uid()) and ua.status = 'approved')
       and not exists (select 1 from public.community_chat_restrictions cr where cr.user_id = (select auth.uid()) and cr.blocked_at is not null)
+      and exists (select 1 from public.community_user_badges cub where cub.badge_id = community_badges.id)
     )
   );
 
