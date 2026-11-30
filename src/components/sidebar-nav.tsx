@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signOut } from "@/app/actions/auth";\nimport { ProfilePhoto } from "@/components/profile-photo";
+import { signOut } from "@/app/actions/auth";
+import { ProfilePhoto } from "@/components/profile-photo";
 
 type Props = { isAdmin: boolean; completedCount: number; chatUnreadCount: number; avatarUrl: string | null; avatarObjectKey?: string | null };
 type IconName = "home" | "book" | "clipboard" | "users" | "inbox" | "award" | "user" | "logout" | "menu" | "close" | "messages";
