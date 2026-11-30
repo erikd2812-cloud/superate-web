@@ -36,7 +36,10 @@ Deno.serve(async (req: Request) => {
       .eq("username", username)
       .maybeSingle();
 
-    if (lookupError || !account?.email) {
+    if (lookupError || !account?.email || account.status !== "approved") {
+      // Do not issue a Supabase session to pending, rejected, suspended, or
+      // otherwise unapproved accounts. Keep the response indistinguishable
+      // from invalid credentials so the endpoint does not disclose account state.
       return Response.json({ error: "INVALID_CREDENTIALS" }, { status: 401, headers: corsHeaders });
     }
 
