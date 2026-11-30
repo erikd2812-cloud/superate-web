@@ -9,7 +9,7 @@ export default async function AppSidebar() {
   const email = typeof data?.claims?.email === "string" ? data.claims.email.toLowerCase() : "";
   let completedCount = 0;
   let chatUnreadCount = 0;
-  let avatarUrl: string | null = null;
+  let avatarUrl: string | null = null;\n  let avatarObjectKey: string | null = null;
   if (userId) {
     const [{ count }, { data: unreadCount }] = await Promise.all([
       supabase.from("specialty_requests").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "approved"),
@@ -17,7 +17,7 @@ export default async function AppSidebar() {
     ]);
     completedCount = count ?? 0;
     chatUnreadCount = Number(unreadCount ?? 0);
-    avatarUrl = (await getProfilePhoto(supabase, userId)).url;
+    const profilePhoto = await getProfilePhoto(supabase, userId);\n    avatarUrl = profilePhoto.url;\n    avatarObjectKey = profilePhoto.objectKey;
   }
-  return <SidebarNav isAdmin={email === "edavid021129@gmail.com"} completedCount={completedCount} chatUnreadCount={chatUnreadCount} avatarUrl={avatarUrl} />;
+  return <SidebarNav isAdmin={email === "edavid021129@gmail.com"} completedCount={completedCount} chatUnreadCount={chatUnreadCount} avatarUrl={avatarUrl} avatarObjectKey={avatarObjectKey} />;
 }
