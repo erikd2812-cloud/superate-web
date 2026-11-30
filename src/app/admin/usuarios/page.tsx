@@ -58,7 +58,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
           <div className="specialty-grid">
             {users.map((user) => (
               <Link className="specialty-card admin-user-card" href={`/admin/usuarios/${user.user_id}`} key={user.user_id}>
-                <ProfilePhoto src={profilePhotos.get(user.user_id) ?? null} size={64} />
+                <ProfilePhoto src={profilePhotos.get(user.user_id)?.url ?? null} objectKey={profilePhotos.get(user.user_id)?.objectKey ?? null} size={64} />
                 <span className="specialty-level">{user.status === "pending" ? "Pendiente de aprobación" : user.status === "approved" ? "Cuenta aprobada" : "Acceso rechazado"}</span>
                 <h2>{user.username ? `@${user.username}` : "Usuario sin username"}</h2>
                 <p><strong>Nombre real:</strong> {user.display_name || "No disponible"}</p>

@@ -30,10 +30,12 @@ export async function getProfilePhoto(
   return { url: signed?.signedUrl ?? null, objectKey, changedAt, cooldownUntil };
 }
 
+export type ProfilePhotoListItem = { url: string; objectKey: string };
+
 export async function getProfilePhotos(
   supabase: SupabaseClient,
   userIds: string[],
-): Promise<Map<string, string>> {
+): Promise<Map<string, ProfilePhotoListItem>> {
   if (!userIds.length) return new Map();
   const { data } = await supabase
     .from("profile_photo_assets")
@@ -43,7 +45,7 @@ export async function getProfilePhotos(
     const { data: signed } = await supabase.storage
       .from("profile-photos")
       .createSignedUrl(row.object_key, 60 * 60);
-    return [row.user_id, signed?.signedUrl ?? ""] as const;
+    return [row.user_id, signed?.signedUrl ? { url: signed.signedUrl, objectKey: row.object_key } : null] as const;
   }));
-  return new Map(entries.filter((entry) => Boolean(entry[1])));
+  return new Map(entries.filter((entry): entry is readonly [string, ProfilePhotoListItem] => Boolean(entry[1])));
 }

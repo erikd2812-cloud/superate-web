@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
+import { ProfilePhoto } from "@/components/profile-photo";
 
-type Props = { isAdmin: boolean; completedCount: number; chatUnreadCount: number; avatarUrl: string | null };
+type Props = { isAdmin: boolean; completedCount: number; chatUnreadCount: number; avatarUrl: string | null; avatarObjectKey?: string | null };
 type IconName = "home" | "book" | "clipboard" | "users" | "inbox" | "award" | "user" | "logout" | "menu" | "close" | "messages";
 
 function Icon({ name }: { name: IconName }) {
@@ -25,7 +26,7 @@ function Icon({ name }: { name: IconName }) {
   }
 }
 
-export default function SidebarNav({ isAdmin, completedCount, chatUnreadCount, avatarUrl }: Props) {
+export default function SidebarNav({ isAdmin, completedCount, chatUnreadCount, avatarUrl, avatarObjectKey }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [activeHash, setActiveHash] = useState("");
@@ -44,7 +45,7 @@ export default function SidebarNav({ isAdmin, completedCount, chatUnreadCount, a
   };
   const navLink = (href: string, label: string, icon: IconName, count?: number) => (
     <Link href={href} onClick={() => { setActiveHash(href.includes("#") ? `#${href.split("#")[1]}` : ""); close(); }} className={`sidebar-link ${active(href) ? "is-active" : ""}`}>
-      {!pathname.startsWith("/app/chat") && href === "/app/cuenta" && avatarUrl ? <img src={avatarUrl} alt="" width="22" height="22" referrerPolicy="no-referrer" style={{ width: 22, height: 22, borderRadius: "50%", objectFit: "cover" }}/> : <Icon name={icon}/>}<span>{label}</span>{typeof count === "number" ? <span className="sidebar-count">{count}</span> : null}
+      {!pathname.startsWith("/app/chat") && href === "/app/cuenta" && avatarUrl ? <ProfilePhoto src={avatarUrl} objectKey={avatarObjectKey} size={22} alt=""/> : <Icon name={icon}/>}<span>{label}</span>{typeof count === "number" ? <span className="sidebar-count">{count}</span> : null}
     </Link>
   );
 
