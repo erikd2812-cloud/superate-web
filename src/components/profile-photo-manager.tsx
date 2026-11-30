@@ -224,6 +224,18 @@ export function ProfilePhotoManager({ userId, currentUrl, currentObjectKey, cool
             <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => {
               const file = event.target.files?.[0];
               if (file) {
+                if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+                  setError(true);
+                  setMessage("Elige una imagen JPEG, PNG o WebP.");
+                  event.currentTarget.value = "";
+                  return;
+                }
+                if (file.size > 3 * 1024 * 1024) {
+                  setError(true);
+                  setMessage("La imagen no puede superar los 3 MB.");
+                  event.currentTarget.value = "";
+                  return;
+                }
                 setMessage("");
                 setError(false);
                 setZoom(1);
