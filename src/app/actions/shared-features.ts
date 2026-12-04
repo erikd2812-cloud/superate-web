@@ -10,7 +10,7 @@ async function requireUser() {
   const { data, error } = await supabase.auth.getClaims();
   const userId = typeof data?.claims?.sub === "string" ? data.claims.sub : "";
   if (error || !userId) redirect("/login");
-  return { supabase, userId, email: String(data.claims.email ?? "").toLowerCase() };
+  return { supabase, userId, email: String(data?.claims?.email ?? "").toLowerCase() };
 }
 
 export async function submitAppFeedback(formData: FormData) {

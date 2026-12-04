@@ -487,7 +487,7 @@ $function$;
 drop policy if exists user_access_select_admin_roles on public.user_access;
 create policy user_access_select_admin_roles on public.user_access
   for select to authenticated
-  using (user_id=auth.uid() or private.has_app_permission('USERS','VIEW'));
+  using (user_id=auth.uid() or private.has_app_permission('USERS','VIEW') or private.has_app_permission('REGISTRATIONS','MANAGE'));
 
 drop policy if exists specialty_requests_select_admin_roles on public.specialty_requests;
 create policy specialty_requests_select_admin_roles on public.specialty_requests

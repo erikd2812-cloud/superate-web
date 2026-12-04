@@ -16,5 +16,5 @@ export async function requireAdminPermission(area: AdminArea, level: AdminLevel)
     p_area: area, p_level: level,
   });
   if (permissionError || allowed !== true) redirect("/app");
-  return { supabase, userId, email: String(data.claims.email ?? "").toLowerCase() };
+  return { supabase, userId, email: String(data?.claims?.email ?? "").toLowerCase() };
 }

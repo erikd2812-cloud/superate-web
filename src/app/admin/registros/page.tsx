@@ -18,6 +18,13 @@ type PendingUser = {
 
 export default async function AdminRegistrationsPage({ searchParams }: { searchParams: Promise<{ result?: string }> }) {
   const { supabase } = await requireAdminPermission("REGISTRATIONS", "MANAGE");
+  const params = await searchParams;
+  const { data: pendingRows, error } = await supabase
+    .from("user_access")
+    .select("user_id, username, display_name, public_name, email, birth_date, country_code, phone_number, created_at")
+    .eq("status", "pending")
+    .order("created_at", { ascending: true });
+  const pending = (pendingRows ?? []) as PendingUser[];
 
   return (
     <main className="shell">
