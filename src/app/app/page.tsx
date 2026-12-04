@@ -44,10 +44,6 @@ export default async function AppHomePage({
   if (accessData?.status !== "approved") redirect("/pending");
   const profilePhoto = await getProfilePhoto(supabase, authData.claims.sub);
 
-  const email =
-    typeof authData.claims.email === "string"
-      ? authData.claims.email.toLowerCase()
-      : "";
   const isAdmin = accessData?.admin_role === "PRIMARY_ADMIN";
   const { data: userData } = await supabase.auth.getUser();
   const metadata = userData.user?.user_metadata ?? {};
