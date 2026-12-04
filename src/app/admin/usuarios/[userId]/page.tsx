@@ -64,6 +64,8 @@ export default async function AdminUserDetailPage({ params, searchParams }: {
   searchParams: Promise<{ updated?: string; error?: string; photo?: string }>;
 }) {
   const { supabase } = await requireAdminPermission("USERS", "VIEW");
+  const { data: canManageUsersData } = await supabase.rpc("has_app_permission", { p_area: "USERS", p_level: "MANAGE" });
+  const canManageUsers = canManageUsersData === true;
 
   const { userId } = await params;
   const query = await searchParams;
@@ -90,7 +92,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: {
         <p className="eyebrow">PANEL DE ADMINISTRACIÓN · FICHA PRIVADA</p>
         <h1>{user.username ? `@${user.username}` : user.display_name || "Usuario"}</h1>
         <p className="intro">Información privada y especialidades aprobadas. La contraseña nunca se muestra: puedes establecer una nueva desde el formulario administrativo.</p>
-        <ProfilePhotoManager userId={user.user_id} currentUrl={profilePhoto.url} currentObjectKey={profilePhoto.objectKey} cooldownUntil={profilePhoto.cooldownUntil} isAdmin={true} photoResult={query.photo ?? ""} />
+        <ProfilePhotoManager userId={user.user_id} currentUrl={profilePhoto.url} currentObjectKey={profilePhoto.objectKey} cooldownUntil={profilePhoto.cooldownUntil} isAdmin={canManageUsers} photoResult={query.photo ?? ""} />
         <div className="catalog-filter-actions">
           <Link className="logout-button" href="/admin/usuarios">← Volver a usuarios</Link>
           <span className="specialty-level">{user.status === "pending" ? "Pendiente" : user.status === "approved" ? "Cuenta aprobada" : user.status === "suspended" ? "Cuenta suspendida" : user.status === "blocked" ? "Cuenta bloqueada" : "Acceso rechazado"}</span>
@@ -110,14 +112,13 @@ export default async function AdminUserDetailPage({ params, searchParams }: {
           <p><span>Fecha de registro</span><strong>{new Date(user.created_at).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</strong></p>
         </section>
 
-        <section className="workspace-panel admin-edit-panel">
+        {canManageUsers ? <section className="workspace-panel admin-edit-panel">
           <p className="eyebrow">SOLO ADMINISTRACIÓN</p>
           <h2>Editar datos de la cuenta</h2>
           <p>Estos cambios también están disponibles para tu propia cuenta de administrador. El correo y el estado de aprobación no se modifican aquí. El username también es administrado exclusivamente por ti.</p>
           <form action={updateAdminUser} className="admin-user-edit-form">
             <input type="hidden" name="user_id" value={user.user_id} />
             <label>Nombre completo<input name="display_name" required minLength={5} maxLength={100} defaultValue={user.display_name ?? ""} autoComplete="name" /></label>
-            <label>Nombre de usuario<input name="username" required minLength={3} maxLength={20} pattern="[a-z0-9_]{3,20}" defaultValue={user.username ?? ""} autoComplete="off" /><span className="admin-edit-hint">3–20 caracteres: letras minúsculas, números y guion bajo. Debe ser único.</span></label>
             <label>Nombre de usuario<input name="username" required minLength={3} maxLength={20} pattern="[a-z0-9_]{3,20}" defaultValue={user.username ?? ""} autoComplete="off" /><span className="admin-edit-hint">3–20 caracteres: letras minúsculas, números y guion bajo. Debe ser único.</span></label>
             <label>Nombre público<input name="public_name" required maxLength={40} defaultValue={user.public_name ?? ""} /></label>
             <label>Fecha de nacimiento<input name="birth_date" type="date" required max={new Date().toISOString().slice(0, 10)} defaultValue={user.birth_date ?? ""} /></label>
@@ -126,7 +127,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: {
             <label>Nueva contraseña <span className="admin-edit-hint">(opcional; déjalo vacío para conservarla)</span><input name="new_password" type="password" minLength={8} autoComplete="new-password" placeholder="Mínimo 8 caracteres" /></label>
             <button className="login-submit" type="submit">Guardar cambios</button>
           </form>
-        </section>
+        </section> : null}
 
         <section className="catalog-section">
           <div className="catalog-heading">
