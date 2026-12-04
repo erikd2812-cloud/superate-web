@@ -45,12 +45,11 @@ export default async function MyRequestsPage() {
 
   const { data: accessData } = await supabase
     .from("user_access")
-    .select("status")
+    .select("status,admin_role")
     .eq("user_id", authData.claims.sub)
     .maybeSingle();
   if (accessData?.status !== "approved") redirect("/pending");
 
-  const email = typeof authData.claims.email === "string" ? authData.claims.email.toLowerCase() : "";
   const isAdmin = accessData?.admin_role === "PRIMARY_ADMIN";
 
   const { data, error } = await supabase
