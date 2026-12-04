@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { requireAdminPermission } from "@/lib/admin-access";
 import { reviewSpecialtyRequest } from "@/app/actions/admin";
 
 export const metadata = { title: "Administración de solicitudes" };
@@ -19,12 +19,7 @@ export default async function AdminRequestsPage({
 }: {
   searchParams: Promise<{ result?: string; page?: string }>;
 }) {
-  const supabase = await createClient();
-  const { data: authData, error: authError } = await supabase.auth.getClaims();
-  const email = typeof authData?.claims?.email === "string" ? authData.claims.email.toLowerCase() : "";
-
-  if (authError || !authData?.claims?.sub) redirect("/login");
-  if (email !== "edavid021129@gmail.com") redirect("/app");
+  const { supabase } = await requireAdminPermission("ACCREDITATIONS", "VIEW");
 
   const params = await searchParams;
   const requestedPage = Number.parseInt(params.page ?? "1", 10);
