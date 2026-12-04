@@ -100,4 +100,10 @@ create index if not exists user_access_reviewed_by_idx
   where reviewed_by is not null;
 
 -- The import staging table is not part of the public application API.
-revoke all on public.specialties_import from anon, authenticated;
+do $
+begin
+  if to_regclass('public.specialties_import') is not null then
+    execute 'revoke all on table public.specialties_import from anon, authenticated';
+  end if;
+end
+$;
