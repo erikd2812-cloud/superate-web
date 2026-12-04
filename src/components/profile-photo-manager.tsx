@@ -250,6 +250,9 @@ export function ProfilePhotoManager({ userId, currentUrl, currentObjectKey, cool
               event.currentTarget.value = "";
             }} style={{ display: "none" }} />
           </label>
+          {activeObjectKey ? <form action={removeProfilePhoto}><input type="hidden" name="user_id" value={userId}/><button type="submit" disabled={busy} style={{ marginTop: 8, padding: "10px 14px", borderRadius: 7, border: "1px solid rgba(255,255,255,.25)", background: "transparent", color: "#fff", fontSize: 12, fontWeight: 700, opacity: busy ? .65 : 1 }}>Eliminar fotografía</button></form> : null}
+          </div>
+          {photoResult ? <p role="status" style={{ color: photoResult === "removed" ? "#f0c47a" : "#ffaaa4", fontSize: 12 }}>{photoResult === "removed" ? "Fotografía eliminada." : photoResult === "cooldown" ? "Solo puedes cambiar o eliminar tu fotografía una vez cada 30 días." : photoResult === "cleanup" ? "La foto se retiró del perfil, pero el archivo anterior requiere limpieza." : "No se pudo eliminar la fotografía."}</p> : null}
           {message ? <p role={error ? "alert" : "status"} style={{ color: error ? "#ffaaa4" : "#f0c47a", fontSize: 12, marginBottom: 0, overflowWrap: "anywhere" }}>{message}</p> : null}
         </div>
       </div>
