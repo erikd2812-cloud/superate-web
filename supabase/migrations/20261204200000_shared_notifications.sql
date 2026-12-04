@@ -255,3 +255,17 @@ grant execute on function public.mark_all_notifications_read() to authenticated;
 
 revoke all on function private.create_specialty_request_notification() from public, anon, authenticated;
 revoke all on function private.create_chat_announcement_notifications() from public, anon, authenticated;
+
+
+-- Realtime publication is updated only after the notifications table exists.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname='supabase_realtime') then
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname='supabase_realtime' and schemaname='public' and tablename='app_notifications'
+    ) then
+      alter publication supabase_realtime add table public.app_notifications;
+    end if;
+  end if;
+end $$;
