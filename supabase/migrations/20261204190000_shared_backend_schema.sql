@@ -114,6 +114,16 @@ create index if not exists admin_audit_log_target_created_idx
 create index if not exists admin_audit_log_created_idx
   on private.admin_audit_log(created_at desc);
 
+create table if not exists private.admin_registration_notes (
+  audit_event_id bigint primary key references private.admin_audit_log(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  private_note text not null check (char_length(private_note) between 1 and 1000),
+  created_by uuid not null references auth.users(id),
+  created_at timestamptz not null default now()
+);
+create index if not exists admin_registration_notes_user_created_idx
+  on private.admin_registration_notes(user_id,created_at desc);
+
 create table if not exists private.admin_permission_groups (
   id uuid primary key default gen_random_uuid(),
   group_key text not null unique,
