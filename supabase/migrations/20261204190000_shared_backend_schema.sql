@@ -13,11 +13,8 @@ alter table public.user_access
 
 -- Preserve the existing single administrator when introducing role-based authorization.
 update public.user_access
-set admin_role='PRIMARY_ADMIN',
-    authorization_version=authorization_version+1,
-    updated_at=now()
-where lower(coalesce(email,''))='edavid021129@gmail.com'
-  and status='approved'
+set admin_role='PRIMARY_ADMIN', authorization_version=authorization_version+1, updated_at=now()
+where lower(coalesce(email,''))='edavid021129@gmail.com' and status='approved'
   and admin_role is distinct from 'PRIMARY_ADMIN';
 
 -- Android-exclusive tables and extensions. Shared catalog, requests and profiles remain canonical Web tables.
