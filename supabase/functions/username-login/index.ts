@@ -32,16 +32,21 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: account, error: lookupError } = await admin
       .from("user_access")
-      .select("email,status")
+      .select("email,status,suspended_until,authorization_version")
       .eq("username", username)
       .maybeSingle();
 
-    if (lookupError || !account?.email || account.status !== "approved") {
-      // Do not issue a Supabase session to pending, rejected, suspended, or
-      // otherwise unapproved accounts. Keep the response indistinguishable
-      // from invalid credentials so the endpoint does not disclose account state.
-      return Response.json({ error: "INVALID_CREDENTIALS" }, { status: 401, headers: corsHeaders });
+    if (lookupError || !account?.email) return Response.json({ error: "INVALID_CREDENTIALS" }, { status: 401, headers: corsHeaders });
+    if (account.status === "suspended" && account.suspended_until && new Date(account.suspended_until).getTime() <= Date.now()) {
+      const { error: refreshError } = await admin.from("user_access").update({
+        status: "approved", suspended_until: null, status_reason: null,
+        authorization_version: Number(account.authorization_version ?? 1) + 1,
+        updated_at: new Date().toISOString(),
+      }).eq("username", username).eq("status", "suspended");
+      if (refreshError) return Response.json({ error: "INVALID_CREDENTIALS" }, { status: 401, headers: corsHeaders });
+      account.status = "approved";
     }
+    if (account.status !== "approved") return Response.json({ error: "INVALID_CREDENTIALS" }, { status: 401, headers: corsHeaders });
 
     const auth = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data, error } = await auth.auth.signInWithPassword({ email: account.email, password });
