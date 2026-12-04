@@ -71,3 +71,14 @@ Este trabajo se desarrolla en una rama separada. No se aplican migraciones, camb
 Estas credenciales se configuran como secretos de Supabase; no se guardan en este repositorio. Las variables estándar `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY` las proporciona Supabase al runtime de Edge Functions.
 
 La integración solo se considera lista para pasar a pruebas después de validar las migraciones y las compilaciones. El despliegue productivo, el cambio de tráfico y la eliminación de DEV son operaciones posteriores, no acciones de esta rama.
+
+## Auditoría adicional de integración — 4 de diciembre de 2026
+
+Durante la revisión estática de las políticas compartidas se corrigieron tres problemas antes de cualquier despliegue:
+
+- La política de lectura de `community_messages` ahora permite a usuarios con sesión autorizada leer el chat, siempre que no estén bloqueados, y conserva el acceso administrativo por permiso. La versión anterior solo permitía el acceso a administradores.
+- Se retiró una política permisiva duplicada de lectura de `app_device_sessions` que, al combinarse con la política restrictiva mediante OR de políticas permisivas, habría ampliado el acceso a sesiones propias revocadas.
+- Las políticas de notificaciones, feedback, permisos, fotos y solicitudes idempotentes ahora requieren autorización de sesión activa para las lecturas/escrituras propias correspondientes.
+- La migración inicial asigna explícitamente el rol `PRIMARY_ADMIN` a la cuenta administradora aprobada existente antes de crear el índice único y las funciones que dependen de ese rol. Sin esa asignación, las funciones de permisos administrativos habrían denegado el acceso.
+
+Estas correcciones están únicamente en la rama de integración; no han sido aplicadas a Supabase oficial. La validación final de SQL en una base aislada y las pruebas de comportamiento siguen pendientes.
