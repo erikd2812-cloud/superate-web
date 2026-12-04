@@ -1,7 +1,12 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const REDIRECT_TO = "superate://auth?flow=recovery";
-type SupabaseClientInstance = ReturnType<typeof createClient>;
+type RateLimitAdminClient = {
+  rpc: (
+    name: "consume_auth_rate_limit",
+    args: { p_scope: string; p_key_hash: string; p_max_attempts: number; p_window_seconds: number }
+  ) => PromiseLike<{ data: boolean | null; error: { message: string } | null }>;
+};
 
 function response(status = 200) {
   return Response.json(
@@ -24,7 +29,7 @@ function requestIp(req: Request): string {
     ?? "unknown";
 }
 
-async function isRateLimited(admin: SupabaseClientInstance, scope: string, value: string, maxAttempts: number): Promise<boolean> {
+async function isRateLimited(admin: RateLimitAdminClient, scope: string, value: string, maxAttempts: number): Promise<boolean> {
   const input = new TextEncoder().encode(scope + ":" + value.trim().toLowerCase());
   const digest = await crypto.subtle.digest("SHA-256", input);
   const keyHash = Array.from(new Uint8Array(digest))

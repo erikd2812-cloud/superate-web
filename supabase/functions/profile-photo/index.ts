@@ -1,7 +1,13 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const BUCKET = "profile-photos";
-type SupabaseClientInstance = ReturnType<typeof createClient>;
+type StorageAdminClient = {
+  storage: {
+    from(bucket: string): {
+      remove(paths: string[]): PromiseLike<{ error: { message: string } | null }>;
+    };
+  };
+};
 const MAX_BYTES = 3 * 1024 * 1024;
 const MIME_TO_EXTENSION: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -35,7 +41,7 @@ function rpcRow(data: unknown): Record<string, unknown> | null {
   return null;
 }
 
-async function removeObject(admin: SupabaseClientInstance, key: string | null) {
+async function removeObject(admin: StorageAdminClient, key: string | null) {
   if (!key) return;
   const { error } = await admin.storage.from(BUCKET).remove([key]);
   if (error) {
