@@ -154,6 +154,18 @@ begin
 end;
 $function$;
 
+create or replace function public.get_my_admin_permission_level(p_area text)
+returns integer language plpgsql stable security definer set search_path=''
+as $function$
+begin
+  if auth.uid() is null or not private.is_session_authorized_for_app() then return 0; end if;
+  if private.has_app_permission(p_area,'ADMINISTER') then return 3; end if;
+  if private.has_app_permission(p_area,'MANAGE') then return 2; end if;
+  if private.has_app_permission(p_area,'VIEW') then return 1; end if;
+  return 0;
+end;
+$function$;
+
 create or replace function private.write_admin_audit_event(
   p_actor_user_id uuid,
   p_target_user_id uuid,
@@ -465,6 +477,7 @@ revoke all on function private.has_app_permission(text,text) from public,anon,au
 revoke all on function private.is_primary_admin() from public,anon,authenticated;
 revoke all on function private.write_admin_audit_event(uuid,uuid,text,jsonb,jsonb,text) from public,anon,authenticated;
 grant execute on function public.has_app_permission(text,text) to authenticated;
+grant execute on function public.get_my_admin_permission_level(text) to authenticated;
 grant execute on function public.register_device_session(uuid,uuid,text,uuid) to authenticated;
 grant execute on function public.list_device_sessions() to authenticated;
 grant execute on function public.touch_device_session(uuid) to authenticated;
