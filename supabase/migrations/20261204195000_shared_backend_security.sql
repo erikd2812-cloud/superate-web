@@ -86,6 +86,17 @@ as $function$
   );
 $function$;
 
+create or replace function private.is_primary_admin()
+returns boolean language sql stable security definer set search_path=''
+as $function$
+  select auth.uid() is not null
+    and lower(coalesce(auth.jwt() ->> 'email',''))='edavid021129@gmail.com'
+    and exists(select 1 from public.user_access ua
+      where ua.user_id=auth.uid() and ua.status='approved'
+        and ua.admin_role='PRIMARY_ADMIN'
+        and lower(coalesce(ua.email,''))='edavid021129@gmail.com');
+$function$;
+
 create or replace function private.has_app_permission(p_area text, p_level text)
 returns boolean
 language plpgsql
@@ -343,7 +354,7 @@ set search_path = ''
 as $function$
 declare v_before jsonb; v_after jsonb;
 begin
-  if auth.uid() is null or not private.has_app_permission('USERS','ADMINISTER') then
+  if auth.uid() is null or not private.is_primary_admin() then
     raise exception 'No autorizado para asignar roles.' using errcode='42501';
   end if;
   if p_user_id is null or p_user_id=auth.uid()
@@ -367,7 +378,7 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if auth.uid() is null or not private.has_app_permission('USERS','ADMINISTER') then
+  if auth.uid() is null or not private.is_primary_admin() then
     raise exception 'No autorizado para modificar permisos.' using errcode='42501';
   end if;
   if p_area not in ('USERS','REGISTRATIONS','SPECIALTIES','ACCREDITATIONS','CHAT','COMMUNICATIONS','NOTIFICATIONS','SESSIONS','REPORTS','RESOURCES','AUDIT','FEEDBACK')
@@ -391,7 +402,7 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if auth.uid() is null or not private.has_app_permission('USERS','ADMINISTER') then
+  if auth.uid() is null or not private.is_primary_admin() then
     raise exception 'No autorizado para modificar permisos.' using errcode='42501';
   end if;
   delete from public.admin_permission_overrides where user_id=p_user_id and area=p_area;
@@ -412,7 +423,7 @@ set search_path = ''
 as $function$
 declare v_result jsonb;
 begin
-  if auth.uid() is null or not private.has_app_permission('USERS','ADMINISTER') then
+  if auth.uid() is null or not private.is_primary_admin() then
     raise exception 'No autorizado para consultar grupos.' using errcode='42501';
   end if;
   select coalesce(jsonb_agg(jsonb_build_object(
@@ -432,7 +443,7 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if auth.uid() is null or not private.has_app_permission('USERS','ADMINISTER') then
+  if auth.uid() is null or not private.is_primary_admin() then
     raise exception 'No autorizado para asignar grupos.' using errcode='42501';
   end if;
   if not exists(select 1 from public.user_access where user_id=p_user_id and status='approved')
@@ -451,6 +462,7 @@ revoke all on function private.is_session_authorized_for_app() from public,anon,
 revoke all on function private.has_active_device_session() from public,anon,authenticated;
 revoke all on function private.has_readable_device_session() from public,anon,authenticated;
 revoke all on function private.has_app_permission(text,text) from public,anon,authenticated;
+revoke all on function private.is_primary_admin() from public,anon,authenticated;
 revoke all on function private.write_admin_audit_event(uuid,uuid,text,jsonb,jsonb,text) from public,anon,authenticated;
 grant execute on function public.has_app_permission(text,text) to authenticated;
 grant execute on function public.register_device_session(uuid,uuid,text,uuid) to authenticated;
