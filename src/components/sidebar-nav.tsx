@@ -80,7 +80,8 @@ export default function SidebarNav({ isAdmin, completedCount, chatUnreadCount, n
             <p className="sidebar-section-label">ADMINISTRACIÓN</p>
             <nav className="sidebar-navigation" aria-label="Administración">
               {navLink("/admin/usuarios", "Gestión de usuarios", "users")}
-              {navLink("/admin/solicitudes", "Solicitudes recibidas", "inbox")}
+              {navLink("/admin/solicitudes", "Solicitudes de especialidades", "inbox")}
+              {navLink("/admin/registros", "Revisión de registros", "users")}
               {navLink("/admin/operaciones", "Centro de operaciones", "clipboard")}
             </nav>
           </>
