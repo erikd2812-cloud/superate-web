@@ -17,7 +17,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     .eq("user_id", data.claims.sub).maybeSingle();
   if (access?.status !== "approved") redirect("/pending");
   const profilePhoto = await getProfilePhoto(supabase, data.claims.sub);
-  const isAdmin = String(data.claims.email ?? "").toLowerCase() === "edavid021129@gmail.com";
+  const { data: canManageUsers } = await supabase.rpc("has_app_permission", { p_area: "USERS", p_level: "MANAGE" });
+  const isAdmin = canManageUsers === true;
   const siteOrigin = await getSiteOrigin();
   const publicUrl = access.username ? `${siteOrigin}/u/${access.username}` : null;
 
