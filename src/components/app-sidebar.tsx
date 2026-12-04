@@ -13,6 +13,15 @@ export default async function AppSidebar() {
   let avatarUrl: string | null = null;
   let avatarObjectKey: string | null = null;
   if (userId) {
+    const permissionChecks = await Promise.all([
+      supabase.rpc("has_app_permission", { p_area: "USERS", p_level: "VIEW" }),
+      supabase.rpc("has_app_permission", { p_area: "REGISTRATIONS", p_level: "VIEW" }),
+      supabase.rpc("has_app_permission", { p_area: "ACCREDITATIONS", p_level: "VIEW" }),
+      supabase.rpc("has_app_permission", { p_area: "CHAT", p_level: "VIEW" }),
+      supabase.rpc("has_app_permission", { p_area: "REPORTS", p_level: "VIEW" }),
+      supabase.rpc("has_app_permission", { p_area: "FEEDBACK", p_level: "VIEW" }),
+    ]);
+    hasAdminAccess = permissionChecks.some(result => result.data === true);
     const [{ count }, { data: unreadCount }, { data: notificationCount }] = await Promise.all([
       supabase.from("specialty_requests").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "approved").is("revoked_at", null),
       supabase.rpc("community_get_unread_count"),
