@@ -4,7 +4,7 @@
 -- Nullable preserves all existing profile-photo rows and the current Web contract.
 alter table public.profile_photo_assets
   add column if not exists sha256 text
-  check (sha256 is null or sha256 ~ '^[a-f0-9]{64}
+  check (sha256 is null or (length(sha256) = 64 and sha256 !~ '[^a-f0-9]'));
 
 create or replace function public.is_community_admin()
 returns boolean language sql stable security invoker set search_path=''
