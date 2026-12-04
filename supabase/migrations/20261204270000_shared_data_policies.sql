@@ -77,7 +77,7 @@ alter table public.community_message_requests enable row level security;
 drop policy if exists community_message_requests_select_own on public.community_message_requests;
 create policy community_message_requests_select_own on public.community_message_requests
   for select to authenticated
-  using (user_id=auth.uid());
+  using (user_id=auth.uid() and private.is_session_authorized_for_app());
 drop policy if exists community_message_requests_insert_own on public.community_message_requests;
 create policy community_message_requests_insert_own on public.community_message_requests
   for insert to authenticated
