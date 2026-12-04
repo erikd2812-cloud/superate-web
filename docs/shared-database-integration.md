@@ -1,0 +1,50 @@
+# Supérate — contrato de integración con Android
+
+Supérate Web sigue siendo una aplicación independiente. Android también seguirá siendo independiente. Ambas aplicaciones compartirán el proyecto Supabase oficial `stzziwphennkzqhsenlo` como única fuente de información compartida.
+
+Este documento prepara el trabajo en una rama aislada. No modifica la aplicación Web en producción ni ejecuta cambios en Supabase.
+
+## Principios
+
+- Mantener el funcionamiento actual de Web.
+- No eliminar funciones Android para forzar paridad visual.
+- Añadir capacidades que actualmente existen solo en Android cuando puedan operar sobre datos compartidos.
+- Conservar funciones exclusivas de Android (por ejemplo, sus temas personalizados) solo en Android.
+- Mantener las firmas RPC existentes compatibles o migrar ambos clientes de forma coordinada.
+- Las funciones exclusivas de Android pueden guardar su estado operativo en el mismo proyecto Supabase, aunque Web no necesite presentar la misma interfaz.
+
+## Extensiones que se deben incorporar al backend compartido
+
+La auditoría comparativa de Supabase oficial y DEV detectó capacidades de Android que no existen en el backend oficial actual:
+
+- Sesiones de dispositivos y revocación segura.
+- Estado de autorización versionado, suspensión/bloqueo/reactivación.
+- Roles, grupos y permisos administrativos por área.
+- Auditoría administrativa privada.
+- Historial de revisión y notas privadas de registros, incluidas operaciones por lote.
+- Bandeja de notificaciones y registro de tokens push Android.
+- Feedback de usuarios y gestión administrativa.
+- Manifiesto firmado de insignias y versión de catálogo.
+- Idempotencia del envío de mensajes.
+- Revocación de acreditaciones con historial preservado.
+- Eliminación segura de la fotografía de perfil activa.
+- Actualización posterior de banderas de mensaje (por ejemplo, comunicado), además de la acción actual de fijar.
+
+Estas extensiones deben ser aditivas. El contrato actual de `user_access`, `specialty_requests`, `community_*` y `profile_photo_assets` no se debe romper.
+
+## Acreditaciones
+
+No se debe duplicar el registro canónico con una segunda tabla independiente de acreditaciones. Se ampliará `specialty_requests` con metadatos de revocación auditada. Una fila `approved` no revocada representa la acreditación activa. Web y Android deben consultar esa misma regla.
+
+## Seguridad
+
+- Ninguna clave `service_role` en navegador o APK.
+- RLS habilitado en tablas expuestas.
+- Permisos administrativos validados en servidor.
+- Funciones privilegiadas con `search_path` fijo, autorización explícita y ejecución revocada a `PUBLIC/anon` cuando corresponda.
+- Los tokens FCM solo se almacenan para sesiones Android activas y se revocan al cerrar/revocar sesión.
+- Las credenciales de producción se inyectan en el build; nunca se confunden con DEV.
+
+## Restricción de despliegue
+
+Este trabajo se desarrolla en una rama separada. No se aplican migraciones, cambios de RLS, funciones, buckets ni configuración al proyecto oficial hasta contar con autorización expresa y haber validado las migraciones en un entorno aislado.
