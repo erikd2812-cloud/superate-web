@@ -61,21 +61,6 @@ cross join (values
 ) as a(area)
 on conflict (group_id,area) do update set permission_level=excluded.permission_level;
 
-create or replace function private.write_admin_audit_event(
-  p_actor uuid,p_target uuid,p_action text,
-  p_before jsonb default '{}'::jsonb,p_after jsonb default '{}'::jsonb,p_note text default null
-) returns bigint
-language plpgsql security definer set search_path=''
-as $function$
-declare v_id bigint;
-begin
-  insert into private.admin_audit_log(actor_user_id,target_user_id,action,before_state,after_state,note)
-  values(p_actor,p_target,p_action,coalesce(p_before,'{}'::jsonb),coalesce(p_after,'{}'::jsonb),nullif(left(trim(coalesce(p_note,'')),1000),''))
-  returning id into v_id;
-  return v_id;
-end;
-$function$;
-
 create or replace function private.review_user_access_v2(
   p_user_id uuid,p_status text,p_review_note text default null
 ) returns void
