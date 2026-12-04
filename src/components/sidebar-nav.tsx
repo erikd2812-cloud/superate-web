@@ -6,8 +6,8 @@ import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
 import { ProfilePhoto } from "@/components/profile-photo";
 
-type Props = { isAdmin: boolean; completedCount: number; chatUnreadCount: number; avatarUrl: string | null; avatarObjectKey?: string | null };
-type IconName = "home" | "book" | "clipboard" | "users" | "inbox" | "award" | "user" | "logout" | "menu" | "close" | "messages";
+type Props = { isAdmin: boolean; completedCount: number; chatUnreadCount: number; notificationUnreadCount: number; avatarUrl: string | null; avatarObjectKey?: string | null };
+type IconName = "home" | "book" | "clipboard" | "users" | "inbox" | "award" | "user" | "logout" | "menu" | "close" | "messages" | "bell" | "chat";
 
 function Icon({ name }: { name: IconName }) {
   const common = { width: 19, height: 19, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true as const };
@@ -23,10 +23,12 @@ function Icon({ name }: { name: IconName }) {
     case "menu": return <svg {...common}><path d="M3 6h18M3 12h18M3 18h18"/></svg>;
     case "close": return <svg {...common}><path d="m6 6 12 12M18 6 6 18"/></svg>;
     case "messages": return <svg {...common}><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg>;
+    case "bell": return <svg {...common}><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>;
+    case "chat": return <svg {...common}><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/></svg>;
   }
 }
 
-export default function SidebarNav({ isAdmin, completedCount, chatUnreadCount, avatarUrl, avatarObjectKey }: Props) {
+export default function SidebarNav({ isAdmin, completedCount, chatUnreadCount, notificationUnreadCount, avatarUrl, avatarObjectKey }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [activeHash, setActiveHash] = useState("");
@@ -67,6 +69,9 @@ export default function SidebarNav({ isAdmin, completedCount, chatUnreadCount, a
           {navLink("/app", "Inicio", "home")}
           {navLink("/app#catalog-title", "Especialidades", "book")}
           {navLink("/app/solicitudes", "Mis solicitudes", "clipboard")}
+          {navLink("/app/chat", "Chat grupal", "messages", chatUnreadCount)}
+          {navLink("/app/notificaciones", "Notificaciones", "bell", notificationUnreadCount)}
+          {navLink("/app/feedback", "Comentarios", "chat")}
           {navLink("/app/completadas", "Completadas", "award", completedCount)}
         </nav>
         {isAdmin ? (
@@ -76,6 +81,7 @@ export default function SidebarNav({ isAdmin, completedCount, chatUnreadCount, a
             <nav className="sidebar-navigation" aria-label="Administración">
               {navLink("/admin/usuarios", "Gestión de usuarios", "users")}
               {navLink("/admin/solicitudes", "Solicitudes recibidas", "inbox")}
+              {navLink("/admin/operaciones", "Centro de operaciones", "clipboard")}
             </nav>
           </>
         ) : null}
