@@ -6,6 +6,20 @@ create unique index specialty_requests_one_active_per_user_specialty
   on public.specialty_requests(user_id, specialty_id)
   where (status = 'pending' or (status = 'approved' and revoked_at is null));
 
+-- Keep the photo-change cooldown even when a user removes their active photo.
+create table if not exists private.profile_photo_cooldowns (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  changed_at timestamptz,
+  etag text,
+  sha256 text check (sha256 is null or (length(sha256) = 64 and sha256 !~ '[^a-f0-9]')),
+  updated_at timestamptz not null default now()
+);
+alter table private.profile_photo_cooldowns enable row level security;
+revoke all on table private.profile_photo_cooldowns from public, anon, authenticated;
+insert into private.profile_photo_cooldowns(user_id,changed_at,etag,sha256,updated_at)
+select user_id,changed_at,etag,sha256,updated_at from public.profile_photo_assets
+on conflict(user_id) do nothing;
+
 
 -- Android uploads record a SHA-256 digest while Web continues using its existing etag field.
 -- Nullable preserves all existing profile-photo rows and the current Web contract.
@@ -32,31 +46,63 @@ declare
   v_existing_etag text;
   v_new_etag text;
   v_changed_at timestamptz;
+  v_new_changed_at timestamptz;
   v_is_admin boolean;
 begin
   if new.bucket_id <> 'profile-photos'
      or new.name !~ '^[0-9a-fA-F-]{36}/[0-9a-fA-F-]{36}[.](jpg|png|webp)$' then
     return new;
   end if;
+
   v_user_id := split_part(new.name, '/', 1)::uuid;
   v_new_etag := nullif(trim(both '"' from coalesce(new.metadata ->> 'eTag', '')), '');
   v_is_admin := private.has_app_permission('USERS','MANAGE');
+
   perform pg_advisory_xact_lock(hashtextextended(v_user_id::text, 1));
-  select m.changed_at, m.etag into v_changed_at, v_existing_etag
-  from public.profile_photo_assets m where m.user_id = v_user_id for update;
-  if not v_is_admin and v_changed_at is not null
+
+  select c.changed_at, c.etag
+    into v_changed_at, v_existing_etag
+  from private.profile_photo_cooldowns c
+  where c.user_id = v_user_id
+  for update;
+
+  if not v_is_admin
+     and v_changed_at is not null
      and v_changed_at > now() - interval '30 days'
      and v_existing_etag is distinct from v_new_etag then
-    raise exception 'PROFILE_PHOTO_COOLDOWN' using errcode = '42501';
+    raise exception 'PROFILE_PHOTO_COOLDOWN'
+      using errcode = '42501';
   end if;
+
+  v_new_changed_at := case
+    when v_is_admin then v_changed_at
+    when v_existing_etag is distinct from v_new_etag then now()
+    else v_changed_at
+  end;
+
   insert into public.profile_photo_assets (user_id, object_key, etag, changed_at, updated_at)
-  values (v_user_id, new.name, v_new_etag, case when v_is_admin then null else now() end, now())
-  on conflict (user_id) do update set object_key = excluded.object_key,
-    etag = excluded.etag,
-    changed_at = case when v_is_admin then profile_photo_assets.changed_at
-      when profile_photo_assets.etag is distinct from excluded.etag then now()
-      else profile_photo_assets.changed_at end,
-    updated_at = now();
+  values (v_user_id, new.name, v_new_etag, v_new_changed_at, now())
+  on conflict (user_id) do update
+  set object_key = excluded.object_key,
+      etag = excluded.etag,
+      changed_at = excluded.changed_at,
+      sha256 = case
+        when profile_photo_assets.etag is distinct from excluded.etag then null
+        else profile_photo_assets.sha256
+      end,
+      updated_at = now();
+
+  insert into private.profile_photo_cooldowns (user_id, changed_at, etag, updated_at)
+  values (v_user_id, v_new_changed_at, v_new_etag, now())
+  on conflict (user_id) do update
+  set changed_at = excluded.changed_at,
+      etag = excluded.etag,
+      sha256 = case
+        when private.profile_photo_cooldowns.etag is distinct from excluded.etag then null
+        else private.profile_photo_cooldowns.sha256
+      end,
+      updated_at = now();
+
   return new;
 end;
 $fn$;
@@ -365,10 +411,12 @@ begin
     raise exception 'La fotografía no fue registrada por el almacenamiento.' using errcode='42501';
   end if;
   if v_old_hash=p_photo_sha256 then
+    update private.profile_photo_cooldowns set sha256=p_photo_sha256,updated_at=v_now where user_id=p_target_user_id;
     return jsonb_build_object('old_photo_key',null,'new_photo_key',p_photo_key,'changed_at',v_old_changed_at,'unchanged',true);
   end if;
   update public.profile_photo_assets set sha256=p_photo_sha256,updated_at=v_now
   where user_id=p_target_user_id and object_key=p_photo_key;
+  update private.profile_photo_cooldowns set sha256=p_photo_sha256,updated_at=v_now where user_id=p_target_user_id;
   return jsonb_build_object('old_photo_key',null,'new_photo_key',p_photo_key,'changed_at',v_old_changed_at,'unchanged',false);
 end $$;
 
