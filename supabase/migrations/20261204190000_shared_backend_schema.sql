@@ -634,7 +634,9 @@ create table if not exists public.app_catalog_state (
   version bigint not null check (version > 0)
 );
 insert into public.app_catalog_state(singleton,version)
-values (true,1) on conflict(singleton) do nothing;
+select true, coalesce(max(catalog_version),1)
+from public.app_badge_manifest
+on conflict(singleton) do nothing;
 
 create table if not exists private.revoked_app_auth_sessions (
   auth_session_id uuid primary key,
