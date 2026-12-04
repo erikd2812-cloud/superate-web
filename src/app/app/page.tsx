@@ -40,7 +40,7 @@ export default async function AppHomePage({
     redirect("/login");
   }
 
-  const { data: accessData } = await supabase.from("user_access").select("status").eq("user_id", authData.claims.sub).maybeSingle();
+  const { data: accessData } = await supabase.from("user_access").select("status,admin_role").eq("user_id", authData.claims.sub).maybeSingle();
   if (accessData?.status !== "approved") redirect("/pending");
   const profilePhoto = await getProfilePhoto(supabase, authData.claims.sub);
 
@@ -48,7 +48,7 @@ export default async function AppHomePage({
     typeof authData.claims.email === "string"
       ? authData.claims.email.toLowerCase()
       : "";
-  const isAdmin = email === "edavid021129@gmail.com";
+  const isAdmin = accessData?.admin_role === "PRIMARY_ADMIN";
   const { data: userData } = await supabase.auth.getUser();
   const metadata = userData.user?.user_metadata ?? {};
   const accountName =
@@ -66,7 +66,7 @@ export default async function AppHomePage({
   const [categoriesResult, levelsResult, userRequestsResult] = await Promise.all([
     supabase.from("specialty_categories").select("id, name").order("sort_order"),
     supabase.from("specialty_levels").select("id, code").order("sort_order"),
-    supabase.from("specialty_requests").select("specialty_id, status").eq("user_id", authData.claims.sub).in("status", ["pending", "approved"]),
+    supabase.from("specialty_requests").select("specialty_id, status").eq("user_id", authData.claims.sub).in("status", ["pending", "approved"]).is("revoked_at", null),
   ]);
 
   let specialtiesQuery = supabase
