@@ -16,6 +16,12 @@ function constantTimeEqual(a: string, b: string): boolean {
   return result === 0;
 }
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
+
 function pemToBytes(pem: string): Uint8Array {
   const body = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
   const binary = atob(body);
@@ -39,7 +45,7 @@ async function createGoogleAccessToken(serviceAccount: {
   const unsigned = header + "." + claims;
   const key = await crypto.subtle.importKey(
     "pkcs8",
-    pemToBytes(serviceAccount.private_key),
+    toArrayBuffer(pemToBytes(serviceAccount.private_key)),
     { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
     false,
     ["sign"],
