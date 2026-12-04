@@ -41,20 +41,13 @@ create policy app_notifications_update_own on public.app_notifications
   with check (recipient_user_id=auth.uid());
 
 alter table public.profile_photo_assets enable row level security;
+-- Photo metadata is written only by the SECURITY DEFINER Storage trigger and RPC.
+-- Direct table writes bypass cooldown and object-cleanup guarantees.
 drop policy if exists profile_photo_assets_insert_owner_admin on public.profile_photo_assets;
-create policy profile_photo_assets_insert_owner_admin on public.profile_photo_assets
-  for insert to authenticated
-  with check ((user_id=auth.uid() or private.has_app_permission('USERS','MANAGE')) and private.is_session_authorized_for_app());
 drop policy if exists profile_photo_assets_update_owner_admin on public.profile_photo_assets;
-create policy profile_photo_assets_update_owner_admin on public.profile_photo_assets
-  for update to authenticated
-  using (user_id=auth.uid() or private.has_app_permission('USERS','MANAGE'))
-  with check ((user_id=auth.uid() or private.has_app_permission('USERS','MANAGE')) and private.is_session_authorized_for_app());
 drop policy if exists profile_photo_assets_delete_owner_admin on public.profile_photo_assets;
-create policy profile_photo_assets_delete_owner_admin on public.profile_photo_assets
-  for delete to authenticated
-  using (user_id=auth.uid() or private.has_app_permission('USERS','MANAGE'));
-
+revoke insert,update,delete on public.profile_photo_assets from public,anon,authenticated;
+grant select on public.profile_photo_assets to authenticated;
 alter table public.community_messages enable row level security;
 drop policy if exists community_messages_select_chat_admin on public.community_messages;
 create policy community_messages_select_chat_admin on public.community_messages
@@ -88,7 +81,7 @@ grant select,insert,update on public.admin_feedback to authenticated;
 grant select on public.app_badge_manifest to authenticated;
 grant select,update on public.specialty_requests to authenticated;
 grant select,update(read_at) on public.app_notifications to authenticated;
-grant select,insert,update,delete on public.profile_photo_assets to authenticated;
+grant select on public.profile_photo_assets to authenticated;
 grant select,insert,update on public.community_messages to authenticated;
 grant select,insert on public.community_message_requests to authenticated;
 
