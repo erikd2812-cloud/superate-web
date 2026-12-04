@@ -1,11 +1,6 @@
 -- Explicit grants and RLS for the shared application tables.
 
 alter table public.app_device_sessions enable row level security;
-drop policy if exists app_device_sessions_select_shared_admin on public.app_device_sessions;
-create policy app_device_sessions_select_shared_admin on public.app_device_sessions
-  for select to authenticated
-  using (user_id=auth.uid() or private.has_app_permission('SESSIONS','VIEW'));
-
 alter table public.admin_feedback enable row level security;
 drop policy if exists admin_feedback_select_shared on public.admin_feedback;
 create policy admin_feedback_select_shared on public.admin_feedback
