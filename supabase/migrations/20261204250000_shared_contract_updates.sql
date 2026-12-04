@@ -72,7 +72,7 @@ begin
 
   return v_message;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.community_pin_message(p_message_id bigint, p_pinned boolean)
@@ -90,7 +90,7 @@ begin
   where id = p_message_id and deleted_at is null;
   if not found then raise exception 'El mensaje no existe o fue eliminado.'; end if;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.community_set_user_restriction(p_user_id uuid, p_action text, p_muted_until timestamp with time zone DEFAULT NULL::timestamp with time zone, p_reason text DEFAULT NULL::text)
@@ -139,7 +139,7 @@ begin
     updated_by = auth.uid(),
     updated_at = now();
 end;
-$function$
+$function$;
 
 
 create or replace function public.review_specialty_request(p_request_id bigint,p_status text,p_review_note text default null)
