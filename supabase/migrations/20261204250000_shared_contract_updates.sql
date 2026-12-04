@@ -16,16 +16,15 @@ create table if not exists private.profile_photo_cooldowns (
 );
 alter table private.profile_photo_cooldowns enable row level security;
 revoke all on table private.profile_photo_cooldowns from public, anon, authenticated;
-insert into private.profile_photo_cooldowns(user_id,changed_at,etag,sha256,updated_at)
-select user_id,changed_at,etag,sha256,updated_at from public.profile_photo_assets
-on conflict(user_id) do nothing;
-
 
 -- Android uploads record a SHA-256 digest while Web continues using its existing etag field.
 -- Nullable preserves all existing profile-photo rows and the current Web contract.
 alter table public.profile_photo_assets
   add column if not exists sha256 text
   check (sha256 is null or (length(sha256) = 64 and sha256 !~ '[^a-f0-9]'));
+insert into private.profile_photo_cooldowns(user_id,changed_at,etag,sha256,updated_at)
+select user_id,changed_at,etag,sha256,updated_at from public.profile_photo_assets
+on conflict(user_id) do nothing;
 
 create or replace function public.is_community_admin()
 returns boolean language sql stable security invoker set search_path=''
