@@ -36,6 +36,14 @@ jobs:
         with:
           version: latest
 
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check shared Edge Functions
+        run: deno check supabase/functions/*/index.ts
+
       - name: Start isolated local Supabase
         run: supabase start -x studio,edge-runtime,logflare,vector,inbucket,imgproxy
 
