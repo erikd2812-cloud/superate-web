@@ -11,6 +11,8 @@ type RequestRow = {
   specialty_id: number;
   status: "pending" | "approved" | "rejected" | "cancelled";
   submitted_at: string;
+  revoked_at: string | null;
+  revocation_reason: string | null;
 };
 type Applicant = { user_id: string; username: string | null; display_name: string | null };
 
@@ -27,7 +29,7 @@ export default async function AdminRequestsPage({
   const page = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const { data, error, count } = await supabase
     .from("specialty_requests")
-    .select("id, user_id, specialty_id, status, submitted_at", { count: "exact" })
+    .select("id, user_id, specialty_id, status, submitted_at, revoked_at, revocation_reason", { count: "exact" })
     .order("submitted_at", { ascending: false })
     .order("id", { ascending: false })
     .range((page - 1) * pageSize, page * pageSize - 1);
@@ -66,10 +68,12 @@ export default async function AdminRequestsPage({
               const applicantLabel = applicant?.username ? `@${applicant.username}` : applicant?.display_name || "Usuario sin nombre";
               return (
                 <article className="specialty-card" key={request.id}>
-                  <span className="specialty-level">{request.status === "pending" ? "Pendiente" : request.status === "approved" ? "Aprobada" : request.status === "rejected" ? "Rechazada" : "Cancelada"}</span>
+                  <span className="specialty-level">{request.revoked_at ? "Acreditación retirada" : request.status === "pending" ? "Pendiente" : request.status === "approved" ? "Aprobada" : request.status === "rejected" ? "Rechazada" : "Cancelada"}</span>
                   <h2>{specialtyNames.get(request.specialty_id) ?? `Especialidad #${request.specialty_id}`}</h2>
                   <p>Solicitante: <strong>{applicantLabel}</strong></p>
                   <p>Solicitud #{request.id} · {new Date(request.submitted_at).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</p>
+                  {request.revoked_at ? <p className="specialty-prerequisite request-rejection-note">Motivo de retirada: {request.revocation_reason || "Sin observaciones adicionales."}</p> : null}
+                  {request.revoked_at ? <p>Retirada el {new Date(request.revoked_at).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</p> : null}
                   {request.status === "pending" ? (
                     <form action={reviewSpecialtyRequest} className="login-form">
                       <input type="hidden" name="request_id" value={request.id} />
