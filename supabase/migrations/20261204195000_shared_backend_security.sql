@@ -495,6 +495,13 @@ revoke all on function private.has_readable_device_session() from public,anon,au
 revoke all on function private.has_app_permission(text,text) from public,anon,authenticated;
 revoke all on function private.is_primary_admin() from public,anon,authenticated;
 revoke all on function private.write_admin_audit_event(uuid,uuid,text,jsonb,jsonb,text) from public,anon,authenticated;
+grant usage on schema private to authenticated;
+grant execute on function private.is_session_authorized_for_app() to authenticated;
+grant execute on function private.has_active_device_session() to authenticated;
+grant execute on function private.has_readable_device_session() to authenticated;
+grant execute on function private.has_app_permission(text,text) to authenticated;
+grant execute on function private.is_primary_admin() to authenticated;
+grant execute on function private.write_admin_audit_event(uuid,uuid,text,jsonb,jsonb,text) to authenticated;
 grant execute on function public.has_app_permission(text,text) to authenticated;
 grant execute on function public.get_my_admin_permission_level(text) to authenticated;
 grant execute on function public.register_device_session(uuid,uuid,text,uuid) to authenticated;
