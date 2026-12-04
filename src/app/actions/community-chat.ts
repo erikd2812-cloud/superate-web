@@ -76,6 +76,22 @@ export async function pinCommunityMessage(
   return { ok: true };
 }
 
+export async function setCommunityMessageFlags(
+  messageId: number,
+  pinned: boolean,
+  announcement: boolean,
+): Promise<ChatActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("community_set_message_flags", {
+    p_message_id: messageId,
+    p_pinned: pinned,
+    p_announcement: announcement,
+  });
+  if (error) return { ok: false, error: messageError(error) };
+  revalidatePath("/app/chat");
+  return { ok: true };
+}
+
 export async function setCommunityUserRestriction(
   userId: string,
   action: "mute" | "unmute" | "block" | "unblock",
