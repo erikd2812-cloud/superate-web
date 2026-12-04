@@ -470,6 +470,25 @@ begin
 end;
 $function$;
 
+drop policy if exists user_access_select_admin_roles on public.user_access;
+create policy user_access_select_admin_roles on public.user_access
+  for select to authenticated
+  using (user_id=auth.uid() or private.has_app_permission('USERS','VIEW'));
+
+drop policy if exists specialty_requests_select_admin_roles on public.specialty_requests;
+create policy specialty_requests_select_admin_roles on public.specialty_requests
+  for select to authenticated
+  using (user_id=auth.uid() or private.has_app_permission('ACCREDITATIONS','VIEW'));
+
+drop policy if exists profile_photo_assets_select_approved on public.profile_photo_assets;
+create policy profile_photo_assets_select_approved on public.profile_photo_assets
+  for select to authenticated
+  using (
+    user_id=auth.uid()
+    or private.has_app_permission('USERS','VIEW')
+    or exists(select 1 from public.user_access ua where ua.user_id=auth.uid() and ua.status='approved')
+  );
+
 revoke all on function private.is_session_authorized_for_app() from public,anon,authenticated;
 revoke all on function private.has_active_device_session() from public,anon,authenticated;
 revoke all on function private.has_readable_device_session() from public,anon,authenticated;
