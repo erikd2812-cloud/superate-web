@@ -49,13 +49,6 @@ create unique index if not exists specialty_requests_one_active_accreditation_id
 alter table public.profile_photo_assets
   add column if not exists sha256 text;
 
-alter table public.community_messages
-  add column if not exists client_request_id uuid;
-
-create unique index if not exists community_messages_author_client_request_unique
-  on public.community_messages(author_user_id, client_request_id)
-  where client_request_id is not null;
-
 create table if not exists public.app_device_sessions (
   session_id uuid primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
