@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { requireAdminPermission } from "@/lib/admin-access";
 import { updateAdminUser } from "@/app/actions/admin-user-profile";
 import { getProfilePhoto } from "@/lib/profile-photos";
 import { ProfilePhotoManager } from "@/components/profile-photo-manager";
@@ -63,11 +63,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: {
   params: Promise<{ userId: string }>;
   searchParams: Promise<{ updated?: string; error?: string; photo?: string }>;
 }) {
-  const supabase = await createClient();
-  const { data: authData, error: authError } = await supabase.auth.getClaims();
-  const userIdFromSession = String(authData?.claims?.sub ?? "");
-  if (authError || !userIdFromSession) redirect("/login");
-  if (userIdFromSession !== "ca1d5bb2-debf-43b9-a685-a2792cf32737") redirect("/app");
+  const { supabase } = await requireAdminPermission("USERS", "VIEW");
 
   const { userId } = await params;
   const query = await searchParams;
