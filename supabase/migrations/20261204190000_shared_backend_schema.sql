@@ -42,7 +42,7 @@ alter table public.specialty_requests
   add column if not exists revoked_by uuid references auth.users(id) on delete set null,
   add column if not exists revocation_reason text;
 
-create index if not exists specialty_requests_active_accreditation_idx
+create unique index if not exists specialty_requests_one_active_accreditation_idx
   on public.specialty_requests(user_id, specialty_id)
   where status = 'approved' and revoked_at is null;
 
