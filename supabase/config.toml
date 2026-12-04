@@ -2,3 +2,18 @@ project_id = "stzziwphennkzqhsenlo"
 
 [functions.username-login]
 verify_jwt = false
+
+[functions.username-recovery]
+verify_jwt = false
+
+[functions.issue-offline-lease]
+verify_jwt = true
+
+[functions.catalog-badge-manifest]
+verify_jwt = true
+
+[functions.dispatch-notification-push]
+verify_jwt = false
+
+[functions.profile-photo]
+verify_jwt = true
