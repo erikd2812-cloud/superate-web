@@ -149,3 +149,32 @@ export async function assignAdminPermissionGroup(formData: FormData) {
   if (error) redirect("/admin/operaciones?result=error");
   revalidatePath("/admin/operaciones");
 }
+
+export async function reviewUserAccess(formData: FormData) {
+  const { supabase } = await requirePrimaryAdmin();
+  const userId = String(formData.get("user_id") ?? "");
+  const status = String(formData.get("status") ?? "");
+  const reviewNote = String(formData.get("review_note") ?? "").trim();
+  const privateNote = String(formData.get("private_note") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(userId) || !["approved", "rejected"].includes(status) || (status === "rejected" && reviewNote.length < 3)) redirect("/admin/registros?result=invalid");
+  const { error } = await supabase.rpc("review_user_access_v2", {
+    p_user_id: userId, p_status: status, p_review_note: reviewNote || null, p_private_note: privateNote || null,
+  });
+  if (error) redirect("/admin/registros?result=error");
+  revalidatePath("/admin/registros");
+  revalidatePath("/admin/usuarios");
+}
+
+export async function reviewUserAccessBatch(formData: FormData) {
+  const { supabase } = await requirePrimaryAdmin();
+  const userIds = formData.getAll("user_id").map(value => String(value)).filter(value => /^[0-9a-f-]{36}$/i.test(value));
+  const status = String(formData.get("status") ?? "");
+  const reviewNote = String(formData.get("review_note") ?? "").trim();
+  const privateNote = String(formData.get("private_note") ?? "").trim();
+  if (userIds.length < 1 || userIds.length > 100 || !["approved", "rejected"].includes(status) || (status === "rejected" && reviewNote.length < 3)) redirect("/admin/registros?result=invalid");
+  const reviews = userIds.map(user_id => ({ user_id, status, review_note: reviewNote || null, private_note: privateNote || null }));
+  const { error } = await supabase.rpc("review_user_access_batch", { p_reviews: reviews });
+  if (error) redirect("/admin/registros?result=error");
+  revalidatePath("/admin/registros");
+  revalidatePath("/admin/usuarios");
+}
