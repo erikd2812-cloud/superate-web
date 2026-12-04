@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { requireAdminPermission } from "@/lib/admin-access";
 
 async function requireUser() {
   const supabase = await createClient();
@@ -10,12 +11,6 @@ async function requireUser() {
   const userId = typeof data?.claims?.sub === "string" ? data.claims.sub : "";
   if (error || !userId) redirect("/login");
   return { supabase, userId, email: String(data.claims.email ?? "").toLowerCase() };
-}
-
-async function requirePrimaryAdmin() {
-  const ctx = await requireUser();
-  if (ctx.email !== "edavid021129@gmail.com") redirect("/app");
-  return ctx;
 }
 
 export async function submitAppFeedback(formData: FormData) {
@@ -50,7 +45,7 @@ export async function markAllNotificationsRead() {
 }
 
 export async function updateAdminFeedback(formData: FormData) {
-  const { supabase } = await requirePrimaryAdmin();
+  const { supabase } = await requireAdminPermission("FEEDBACK", "MANAGE");
   const id = String(formData.get("feedback_id") ?? "");
   const status = String(formData.get("status") ?? "");
   const note = String(formData.get("admin_note") ?? "").trim();
@@ -61,7 +56,7 @@ export async function updateAdminFeedback(formData: FormData) {
 }
 
 export async function revokeAdminDeviceSession(formData: FormData) {
-  const { supabase } = await requirePrimaryAdmin();
+  const { supabase } = await requireAdminPermission("SESSIONS", "MANAGE");
   const id = String(formData.get("session_id") ?? "");
   const reason = String(formData.get("reason") ?? "").trim();
   if (!/^[0-9a-f-]{36}$/i.test(id) || reason.length < 3) redirect("/admin/operaciones?result=invalid");
@@ -71,7 +66,7 @@ export async function revokeAdminDeviceSession(formData: FormData) {
 }
 
 export async function revokeAdminAccreditation(formData: FormData) {
-  const { supabase } = await requirePrimaryAdmin();
+  const { supabase } = await requireAdminPermission("ACCREDITATIONS", "MANAGE");
   const requestId = Number(formData.get("request_id"));
   const reason = String(formData.get("reason") ?? "").trim();
   if (!Number.isSafeInteger(requestId) || requestId <= 0 || reason.length < 3) redirect("/admin/operaciones?result=invalid");
@@ -82,7 +77,7 @@ export async function revokeAdminAccreditation(formData: FormData) {
 }
 
 export async function publishAdminAnnouncement(formData: FormData) {
-  const { supabase } = await requirePrimaryAdmin();
+  const { supabase } = await requireAdminPermission("COMMUNICATIONS", "MANAGE");
   const body = String(formData.get("body") ?? "").trim();
   if (body.length < 1 || body.length > 4000) redirect("/admin/operaciones?result=invalid");
   const { error } = await supabase.rpc("admin_publish_announcement", { p_body: body });
@@ -92,7 +87,7 @@ export async function publishAdminAnnouncement(formData: FormData) {
 }
 
 export async function assignAdminRole(formData: FormData) {
-  const { supabase } = await requirePrimaryAdmin();
+  const { supabase } = await requireAdminPermission("USERS", "ADMINISTER");
   const userId = String(formData.get("user_id") ?? "");
   const role = String(formData.get("role") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(userId) || !["USER", "VIEWER", "MODERATOR", "COMMUNICATIONS", "SPECIALTY_MANAGER", "OPERATIONS_ADMIN"].includes(role)) redirect("/admin/operaciones?result=invalid");
@@ -103,7 +98,7 @@ export async function assignAdminRole(formData: FormData) {
 }
 
 export async function setAdminUserStatus(formData: FormData) {
-  const { supabase } = await requirePrimaryAdmin();
+  const { supabase } = await requireAdminPermission("USERS", "MANAGE");
   const userId = String(formData.get("user_id") ?? "");
   const status = String(formData.get("status") ?? "");
   const reason = String(formData.get("reason") ?? "").trim();
@@ -119,7 +114,7 @@ export async function setAdminUserStatus(formData: FormData) {
 }
 
 export async function setAdminPermissionOverride(formData: FormData) {
-  const { supabase } = await requirePrimaryAdmin();
+  const { supabase } = await requireAdminPermission("USERS", "ADMINISTER");
   const userId = String(formData.get("user_id") ?? "");
   const area = String(formData.get("area") ?? "");
   const mode = String(formData.get("mode") ?? "");
@@ -131,7 +126,7 @@ export async function setAdminPermissionOverride(formData: FormData) {
 }
 
 export async function clearAdminPermissionOverride(formData: FormData) {
-  const { supabase } = await requirePrimaryAdmin();
+  const { supabase } = await requireAdminPermission("USERS", "ADMINISTER");
   const userId = String(formData.get("user_id") ?? "");
   const area = String(formData.get("area") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(userId)) redirect("/admin/operaciones?result=invalid");
@@ -141,7 +136,7 @@ export async function clearAdminPermissionOverride(formData: FormData) {
 }
 
 export async function assignAdminPermissionGroup(formData: FormData) {
-  const { supabase } = await requirePrimaryAdmin();
+  const { supabase } = await requireAdminPermission("USERS", "ADMINISTER");
   const userId = String(formData.get("user_id") ?? "");
   const groupId = String(formData.get("group_id") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(userId) || !/^[0-9a-f-]{36}$/i.test(groupId)) redirect("/admin/operaciones?result=invalid");
@@ -151,7 +146,7 @@ export async function assignAdminPermissionGroup(formData: FormData) {
 }
 
 export async function reviewUserAccess(formData: FormData) {
-  const { supabase } = await requirePrimaryAdmin();
+  const { supabase } = await requireAdminPermission("REGISTRATIONS", "MANAGE");
   const userId = String(formData.get("user_id") ?? "");
   const status = String(formData.get("status") ?? "");
   const reviewNote = String(formData.get("review_note") ?? "").trim();
@@ -166,7 +161,7 @@ export async function reviewUserAccess(formData: FormData) {
 }
 
 export async function reviewUserAccessBatch(formData: FormData) {
-  const { supabase } = await requirePrimaryAdmin();
+  const { supabase } = await requireAdminPermission("REGISTRATIONS", "MANAGE");
   const userIds = formData.getAll("user_id").map(value => String(value)).filter(value => /^[0-9a-f-]{36}$/i.test(value));
   const status = String(formData.get("status") ?? "");
   const reviewNote = String(formData.get("review_note") ?? "").trim();
