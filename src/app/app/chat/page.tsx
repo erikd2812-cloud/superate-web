@@ -13,8 +13,11 @@ export default async function CommunityChatPage() {
   const userId = typeof claims?.sub === "string" ? claims.sub : "";
   if (error || !userId) redirect("/login");
 
-  const email = typeof claims?.email === "string" ? claims.email.toLowerCase() : "";
-  const isAdmin = email === "edavid021129@gmail.com";
+  const [{ data: canManageChat }, { data: canManageCommunications }] = await Promise.all([
+    supabase.rpc("has_app_permission", { p_area: "CHAT", p_level: "MANAGE" }),
+    supabase.rpc("has_app_permission", { p_area: "COMMUNICATIONS", p_level: "MANAGE" }),
+  ]);
+  const isAdmin = canManageChat === true;
 
   const { data: access, error: accessError } = await supabase
     .from("user_access")
@@ -61,6 +64,7 @@ export default async function CommunityChatPage() {
       currentUserId={userId}
       currentUsername={username}
       isAdmin={isAdmin}
+      canManageCommunications={canManageCommunications === true}
       mutedUntil={restriction?.muted_until ?? null}
       supabaseUrl={supabaseUrl}
       supabasePublishableKey={supabasePublishableKey}
