@@ -1,3 +1,4 @@
+-- Privileged admin RPCs use SECURITY DEFINER only after validating the caller's session and module permission.
 create or replace function public.admin_list_specialty_requests(p_limit integer default 100)
 returns jsonb language plpgsql stable security definer set search_path=''
 as $$
