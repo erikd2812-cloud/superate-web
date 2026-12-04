@@ -240,7 +240,7 @@ end $$;
 
 create or replace function public.community_set_message_flags(p_message_id bigint,p_pinned boolean,p_announcement boolean)
 returns void language plpgsql security invoker set search_path=''
-as $
+as $$
 declare v_current_announcement boolean;
 begin
   if auth.uid() is null or not private.is_session_authorized_for_app()
@@ -257,7 +257,7 @@ begin
   update public.community_messages set is_announcement=coalesce(p_announcement,false)
   where id=p_message_id;
   perform public.community_pin_message(p_message_id,coalesce(p_pinned,false));
-end $;
+end $$;
 
 create or replace function public.get_profile_photo_key(p_target_user_id uuid)
 returns text language plpgsql stable security invoker set search_path=''
