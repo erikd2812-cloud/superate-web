@@ -1,5 +1,5 @@
 create or replace function public.admin_list_specialty_requests(p_limit integer default 100)
-returns jsonb language plpgsql stable security definer set search_path=''
+returns jsonb language plpgsql stable security invoker set search_path=''
 as $$
 declare v_result jsonb;
 begin
@@ -24,7 +24,7 @@ begin
 end $$;
 
 create or replace function public.admin_list_device_sessions(p_limit integer default 200)
-returns jsonb language plpgsql stable security definer set search_path=''
+returns jsonb language plpgsql stable security invoker set search_path=''
 as $$
 declare v_result jsonb;
 begin
@@ -67,7 +67,7 @@ begin
 end $$;
 
 create or replace function public.admin_list_feedback(p_limit integer default 200)
-returns jsonb language plpgsql stable security definer set search_path=''
+returns jsonb language plpgsql stable security invoker set search_path=''
 as $$
 declare v_result jsonb;
 begin
@@ -87,7 +87,7 @@ end $$;
 
 create or replace function public.admin_update_feedback(
   p_feedback_id uuid,p_status text,p_admin_note text default null
-) returns void language plpgsql security definer set search_path=''
+) returns void language plpgsql security invoker set search_path=''
 as $$
 declare v_actor uuid:=auth.uid(); v_user uuid; v_before jsonb;
 begin
@@ -110,7 +110,7 @@ begin
 end $$;
 
 create or replace function public.admin_list_badge_resources(p_limit integer default 600)
-returns jsonb language plpgsql stable security definer set search_path=''
+returns jsonb language plpgsql stable security invoker set search_path=''
 as $$
 declare v_result jsonb;
 begin
@@ -130,7 +130,7 @@ begin
 end $$;
 
 create or replace function public.admin_list_chat_messages(p_limit integer default 200)
-returns jsonb language plpgsql stable security definer set search_path=''
+returns jsonb language plpgsql stable security invoker set search_path=''
 as $$
 declare v_result jsonb;
 begin
@@ -148,7 +148,7 @@ begin
 end $$;
 
 create or replace function public.admin_publish_announcement(p_body text)
-returns bigint language plpgsql security definer set search_path=''
+returns bigint language plpgsql security invoker set search_path=''
 as $$
 declare v_actor uuid:=auth.uid(); v_message_id bigint; v_username text;
 begin
@@ -168,7 +168,7 @@ begin
 end $$;
 
 create or replace function public.submit_app_feedback(p_category text,p_subject text,p_body text)
-returns uuid language plpgsql security definer set search_path=''
+returns uuid language plpgsql security invoker set search_path=''
 as $$
 declare v_user uuid:=auth.uid(); v_id uuid;
 begin
@@ -186,7 +186,7 @@ begin
 end $$;
 
 create or replace function public.admin_list_accreditations(p_limit integer default 200)
-returns jsonb language plpgsql stable security definer set search_path=''
+returns jsonb language plpgsql stable security invoker set search_path=''
 as $$
 declare v_result jsonb;
 begin
@@ -212,7 +212,7 @@ begin
 end $$;
 
 create or replace function public.admin_revoke_specialty_accreditation(p_request_id bigint,p_reason text)
-returns boolean language plpgsql security definer set search_path=''
+returns boolean language plpgsql security invoker set search_path=''
 as $$
 declare v_user uuid; v_specialty text; v_before jsonb;
 begin
