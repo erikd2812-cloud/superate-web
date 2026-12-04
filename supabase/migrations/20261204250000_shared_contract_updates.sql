@@ -1,15 +1,15 @@
 -- Unify shared contracts while retaining each client UI and platform-specific behavior.
 
 create or replace function public.is_community_admin()
-returns boolean language sql stable security definer set search_path=''
+returns boolean language sql stable security invoker set search_path=''
 as $$ select private.is_session_authorized_for_app() and private.has_app_permission('CHAT','MANAGE'); $$;
 
 create or replace function public.is_profile_photo_admin()
-returns boolean language sql stable security definer set search_path=''
+returns boolean language sql stable security invoker set search_path=''
 as $$ select private.is_session_authorized_for_app() and private.has_app_permission('USERS','MANAGE'); $$;
 
 create or replace function public.review_user_access(p_user_id uuid,p_status text)
-returns void language plpgsql security definer set search_path=''
+returns void language plpgsql security invoker set search_path=''
 as $$
 begin
   perform public.review_user_access_v2(p_user_id,p_status,null,null);
@@ -215,7 +215,7 @@ create or replace function public.community_send_message(
   p_body text,p_reply_to_id bigint,p_is_announcement boolean,p_client_request_id uuid
 )
 returns public.community_messages
-language plpgsql security definer set search_path=''
+language plpgsql security invoker set search_path=''
 as $$
 declare v_user_id uuid:=auth.uid(); v_message public.community_messages;
 begin
@@ -239,7 +239,7 @@ begin
 end $$;
 
 create or replace function public.community_set_message_flags(p_message_id bigint,p_pinned boolean,p_announcement boolean)
-returns void language plpgsql security definer set search_path=''
+returns void language plpgsql security invoker set search_path=''
 as $
 declare v_current_announcement boolean;
 begin
@@ -260,7 +260,7 @@ begin
 end $;
 
 create or replace function public.get_profile_photo_key(p_target_user_id uuid)
-returns text language plpgsql stable security definer set search_path=''
+returns text language plpgsql stable security invoker set search_path=''
 as $$
 declare v_key text;
 begin
@@ -276,7 +276,7 @@ begin
 end $$;
 
 create or replace function public.set_profile_photo_key(p_target_user_id uuid,p_photo_key text,p_photo_sha256 text)
-returns jsonb language plpgsql security definer set search_path=''
+returns jsonb language plpgsql security invoker set search_path=''
 as $$
 declare v_actor uuid:=auth.uid(); v_old_key text; v_old_changed_at timestamptz; v_old_hash text; v_now timestamptz:=now(); v_admin boolean;
 begin
