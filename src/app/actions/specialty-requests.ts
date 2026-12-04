@@ -110,7 +110,8 @@ export async function submitMultipleSpecialtyRequests(
       .select("specialty_id, status")
       .eq("user_id", userId)
       .in("specialty_id", ids)
-      .in("status", ["pending", "approved"]),
+      .in("status", ["pending", "approved"])
+      .is("revoked_at", null),
   ]);
 
   if (specialtiesResult.error || prerequisitesResult.error || existingResult.error) {
