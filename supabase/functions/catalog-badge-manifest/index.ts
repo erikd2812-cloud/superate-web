@@ -32,6 +32,12 @@ async function fetchAllRows<T>(url: string, headers: Record<string, string>): Pr
   }
 }
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
+
 function decodeBase64(value: string): Uint8Array {
   const binary = atob(value);
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
@@ -101,7 +107,7 @@ Deno.serve(async (request: Request) => {
       .replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
     const privateKey = await crypto.subtle.importKey(
       "pkcs8",
-      decodeBase64(privateKeyBase64),
+      toArrayBuffer(decodeBase64(privateKeyBase64)),
       { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
       false,
       ["sign"],
@@ -118,7 +124,7 @@ Deno.serve(async (request: Request) => {
     );
     const publicKey = await crypto.subtle.importKey(
       "spki",
-      decodeBase64(PINNED_PUBLIC_KEY_DER_BASE64),
+      toArrayBuffer(decodeBase64(PINNED_PUBLIC_KEY_DER_BASE64)),
       { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
       false,
       ["verify"],
