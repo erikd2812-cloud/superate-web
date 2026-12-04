@@ -56,6 +56,8 @@ Este trabajo se desarrolla en una rama separada. No se aplican migraciones, camb
 - El manifiesto de insignias incluye 519 entradas. La comprobación comparativa confirmó que códigos, hashes y versión coinciden con DEV y cubren exactamente los 519 códigos actuales del catálogo oficial.
 - `app_catalog_state` se inicializa desde la versión real del manifiesto, para que la Edge Function de manifiesto firmado no rechace el catálogo por discrepancia de versión.
 - `profile_photo_assets` conserva su contrato Web y añade un campo SHA-256 nullable para que las cargas Android puedan verificar integridad sin invalidar filas existentes.
+- Las cargas Web y Android pasan por el mismo trigger de Storage; Android añade SHA-256 mediante un RPC SECURITY DEFINER. Las escrituras directas a la tabla de metadatos están revocadas.
+- El historial privado de cooldown de fotografías persiste aunque se elimine la foto activa, evitando que borrar y volver a subir permita saltarse el límite de 30 días.
 - Las consultas Web que determinan solicitudes/acreditaciones activas excluyen filas con `revoked_at` informado. La acreditación activa sigue siendo una solicitud aprobada no revocada.
 - Las funciones de manifiesto y autorización offline usan pares de claves cuya parte pública coincide exactamente con la fijada en Android.
 - La auditoría estática de contratos cubre las 43 llamadas RPC del cliente Android: todas corresponden a funciones ya existentes en el backend oficial o definidas por las migraciones preparadas.
