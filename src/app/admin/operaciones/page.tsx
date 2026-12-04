@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { requireAdminPermission } from "@/lib/admin-access";
 import {
   assignAdminPermissionGroup, assignAdminRole, clearAdminPermissionOverride,
   publishAdminAnnouncement, revokeAdminAccreditation, revokeAdminDeviceSession,
@@ -21,12 +21,7 @@ const roles = ["USER","VIEWER","MODERATOR","COMMUNICATIONS","SPECIALTY_MANAGER",
 const areas = ["USERS","REGISTRATIONS","SPECIALTIES","ACCREDITATIONS","CHAT","COMMUNICATIONS","NOTIFICATIONS","SESSIONS","REPORTS","RESOURCES","AUDIT","FEEDBACK"];
 
 export default async function AdminOperationsPage({ searchParams }: { searchParams: Promise<{ result?: string }> }) {
-  const supabase = await createClient();
-  const { data: auth, error: authError } = await supabase.auth.getClaims();
-  const userId = typeof auth?.claims?.sub === "string" ? auth.claims.sub : "";
-  const email = String(auth?.claims?.email ?? "").toLowerCase();
-  if (authError || !userId) redirect("/login");
-  if (email !== "edavid021129@gmail.com") redirect("/app");
+  const { supabase } = await requireAdminPermission("USERS", "ADMINISTER");
 
   const [summaryRes, sessionsRes, auditRes, feedbackRes, accreditationsRes, resourcesRes, chatRes, historyRes, groupsRes, usersRes, params] = await Promise.all([
     supabase.rpc("admin_report_summary"),
