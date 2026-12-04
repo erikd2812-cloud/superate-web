@@ -1,3 +1,6 @@
+-- The original catalog migration predates the prerequisite-name field.
+alter table public.specialties add column if not exists prerequisite_name text;
+
 create table if not exists public.specialty_prerequisites (
   specialty_id bigint not null references public.specialties(id) on delete cascade,
   prerequisite_specialty_id bigint not null references public.specialties(id) on delete restrict,
