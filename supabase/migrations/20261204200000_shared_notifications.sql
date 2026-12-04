@@ -5,11 +5,16 @@ create table if not exists public.app_notifications (
   notification_type text not null check (notification_type in (
     'specialty_request_approved',
     'specialty_request_rejected',
+    'specialty_accreditation_revoked',
+    'registration_approved',
+    'registration_rejected',
+    'account_status_changed',
+    'account_reactivated',
     'chat_announcement'
   )),
   title text not null check (char_length(title) between 1 and 120),
   body text not null check (char_length(body) between 1 and 500),
-  target_type text not null check (target_type in ('specialty_request','chat_message')),
+  target_type text not null check (target_type in ('specialty_request','chat_message','user_registration','account')),
   target_id text not null check (char_length(target_id) between 1 and 80),
   dedupe_key text not null,
   created_at timestamptz not null default now(),
