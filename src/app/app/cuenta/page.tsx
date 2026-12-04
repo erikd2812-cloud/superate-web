@@ -8,7 +8,8 @@ import { ProfilePhotoManager } from "@/components/profile-photo-manager";
 export const metadata = { title: "Mi cuenta" };
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ photo?: string }> }) {
-  const params = await searchParams;\n  const supabase = await createClient();
+  const params = await searchParams;
+  const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   if (error || !data?.claims?.sub) redirect("/login");
   const { data: access } = await supabase.from("user_access")
