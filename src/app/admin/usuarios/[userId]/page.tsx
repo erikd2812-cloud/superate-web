@@ -16,7 +16,7 @@ type UserRecord = {
   birth_date: string | null;
   country_code: string | null;
   phone_number: string | null;
-  status: "pending" | "approved" | "rejected";
+  status: "pending" | "approved" | "rejected" | "suspended" | "blocked";
   created_at: string;
 };
 type ApprovedSpecialty = { id: number; submitted_at: string; specialty_id: number };
@@ -75,7 +75,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: {
 
   const [{ data: userData, error: userError }, { data: specialtyData, error: specialtyError }] = await Promise.all([
     supabase.from("user_access").select("user_id,email,display_name,public_name,username,birth_date,country_code,phone_number,status,created_at").eq("user_id", userId).maybeSingle(),
-    supabase.from("specialty_requests").select("id,submitted_at,specialty_id").eq("user_id", userId).eq("status", "approved").order("submitted_at", { ascending: false }),
+    supabase.from("specialty_requests").select("id,submitted_at,specialty_id").eq("user_id", userId).eq("status", "approved").is("revoked_at", null).order("submitted_at", { ascending: false }),
   ]);
   if (userError || !userData) notFound();
 
@@ -97,7 +97,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: {
         <ProfilePhotoManager userId={user.user_id} currentUrl={profilePhoto.url} currentObjectKey={profilePhoto.objectKey} cooldownUntil={profilePhoto.cooldownUntil} isAdmin={true} />
         <div className="catalog-filter-actions">
           <Link className="logout-button" href="/admin/usuarios">← Volver a usuarios</Link>
-          <span className="specialty-level">{user.status === "pending" ? "Pendiente" : user.status === "approved" ? "Cuenta aprobada" : "Acceso rechazado"}</span>
+          <span className="specialty-level">{user.status === "pending" ? "Pendiente" : user.status === "approved" ? "Cuenta aprobada" : user.status === "suspended" ? "Cuenta suspendida" : user.status === "blocked" ? "Cuenta bloqueada" : "Acceso rechazado"}</span>
         </div>
 
         {query.updated === "1" && <p className="request-feedback request-success">Los datos de la cuenta se actualizaron correctamente.</p>}
