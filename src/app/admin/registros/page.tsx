@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { requireAdminPermission } from "@/lib/admin-access";
 import { reviewUserAccess, reviewUserAccessBatch } from "@/app/actions/shared-features";
 
 export const metadata = { title: "Revisión de registros" };
@@ -17,17 +17,7 @@ type PendingUser = {
 };
 
 export default async function AdminRegistrationsPage({ searchParams }: { searchParams: Promise<{ result?: string }> }) {
-  const supabase = await createClient();
-  const { data: auth, error: authError } = await supabase.auth.getClaims();
-  const userId = typeof auth?.claims?.sub === "string" ? auth.claims.sub : "";
-  const email = String(auth?.claims?.email ?? "").toLowerCase();
-  if (authError || !userId) redirect("/login");
-  if (email !== "edavid021129@gmail.com") redirect("/app");
-  const [{ data, error }, params] = await Promise.all([
-    supabase.from("user_access").select("user_id,username,display_name,public_name,email,birth_date,country_code,phone_number,created_at").eq("status", "pending").order("created_at", { ascending: true }).limit(100),
-    searchParams,
-  ]);
-  const pending = (data ?? []) as PendingUser[];
+  const { supabase } = await requireAdminPermission("REGISTRATIONS", "MANAGE");
 
   return (
     <main className="shell">
