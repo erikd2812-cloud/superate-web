@@ -408,7 +408,8 @@ begin
   end if;
   if p_area not in ('USERS','REGISTRATIONS','SPECIALTIES','ACCREDITATIONS','CHAT','COMMUNICATIONS','NOTIFICATIONS','SESSIONS','REPORTS','RESOURCES','AUDIT','FEEDBACK')
      or p_mode not in ('DENY','LIMIT')
-     or p_maximum_level not in ('NONE','VIEW','MANAGE','ADMINISTER')\n     or (p_mode='DENY' and p_maximum_level<>'NONE') then
+     or p_maximum_level not in ('NONE','VIEW','MANAGE','ADMINISTER')
+     or (p_mode='DENY' and p_maximum_level<>'NONE') then
     raise exception 'Override no válido.' using errcode='22023';
   end if;
   insert into public.admin_permission_overrides(user_id,area,mode,maximum_level,updated_by,updated_at)
