@@ -64,7 +64,14 @@ alter table public.community_messages enable row level security;
 drop policy if exists community_messages_select_chat_admin on public.community_messages;
 create policy community_messages_select_chat_admin on public.community_messages
   for select to authenticated
-  using (private.has_app_permission('CHAT','VIEW'));
+  using (
+    (private.is_session_authorized_for_app()
+      and not exists (
+        select 1 from public.community_chat_restrictions cr
+        where cr.user_id=auth.uid() and cr.blocked_at is not null
+      ))
+    or private.has_app_permission('CHAT','VIEW')
+  );
 drop policy if exists community_messages_update_chat_admin on public.community_messages;
 create policy community_messages_update_chat_admin on public.community_messages
   for update to authenticated
