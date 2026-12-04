@@ -13,9 +13,10 @@ export default async function AppSidebar() {
   let avatarUrl: string | null = null;
   let avatarObjectKey: string | null = null;
   if (userId) {
-    const [{ count }, { data: unreadCount }] = await Promise.all([
-      supabase.from("specialty_requests").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "approved"),
+    const [{ count }, { data: unreadCount }, { data: notificationCount }] = await Promise.all([
+      supabase.from("specialty_requests").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "approved").is("revoked_at", null),
       supabase.rpc("community_get_unread_count"),
+      supabase.rpc("count_my_unread_notifications"),
     ]);
     completedCount = count ?? 0;
     chatUnreadCount = Number(unreadCount ?? 0);
