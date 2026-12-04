@@ -6,6 +6,7 @@ on:
       - integration/shared-database-full-feature-preservation
     paths:
       - "supabase/migrations/**"
+      - "supabase/functions/**"
       - "supabase/config.toml"
       - ".github/workflows/validate-shared-backend.yml"
   pull_request:
