@@ -9,6 +9,8 @@ type SpecialtyRequest = {
   id: number;
   specialty_id: number;
   status: "pending" | "approved" | "rejected" | "cancelled";
+  revoked_at: string | null;
+  revocation_reason: string | null;
   submitted_at: string;
   reviewed_at: string | null;
   reviewed_by: string | null;
@@ -49,11 +51,11 @@ export default async function MyRequestsPage() {
   if (accessData?.status !== "approved") redirect("/pending");
 
   const email = typeof authData.claims.email === "string" ? authData.claims.email.toLowerCase() : "";
-  const isAdmin = email === "edavid021129@gmail.com";
+  const isAdmin = accessData?.admin_role === "PRIMARY_ADMIN";
 
   const { data, error } = await supabase
     .from("specialty_requests")
-    .select("id, specialty_id, status, submitted_at, reviewed_at, reviewed_by, review_note")
+    .select("id, specialty_id, status, submitted_at, reviewed_at, reviewed_by, review_note, revoked_at, revocation_reason")
     .eq("user_id", authData.claims.sub)
     .order("submitted_at", { ascending: false })
     .order("id", { ascending: false });
@@ -90,7 +92,7 @@ export default async function MyRequestsPage() {
     current.push(relation.prerequisite_specialty_id);
     prerequisiteMap.set(relation.specialty_id, current);
   }
-  const requestStatusMap = new Map<number, "pending" | "approved">(requests.flatMap((item): [number, "pending" | "approved"][] => item.status === "pending" || item.status === "approved" ? [[item.specialty_id, item.status]] : []));
+  const requestStatusMap = new Map<number, "pending" | "approved">(requests.flatMap((item): [number, "pending" | "approved"][] => item.status === "pending" || (item.status === "approved" && item.revoked_at === null) ? [[item.specialty_id, item.status]] : []));
   const bulkSpecialties = catalogRows.map((item) => {
     const prerequisiteIds = prerequisiteMap.get(item.id) ?? [];
     const linkedNames = prerequisiteIds
@@ -128,7 +130,7 @@ export default async function MyRequestsPage() {
         ) : (
           <BulkSpecialtyRequests
             specialties={bulkSpecialties}
-            accreditedIds={requests.filter((item) => item.status === "approved").map((item) => item.specialty_id)}
+            accreditedIds={requests.filter((item) => item.status === "approved" && item.revoked_at === null).map((item) => item.specialty_id)}
           />
         )}
         {hasError ? (
@@ -160,7 +162,7 @@ export default async function MyRequestsPage() {
                         <img src={badgeUrl} alt={`Insignia de ${specialty?.name ?? "la especialidad"}`} width={76} height={76} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
                       ) : <span aria-label="Insignia no disponible">✦</span>}
                     </div>
-                    <span className="specialty-level">{statusLabels[request.status]}</span>
+                    <span className="specialty-level">{request.revoked_at ? "Acreditación retirada" : statusLabels[request.status]}</span>
                   </div>
                   <h2>{specialty?.name ?? `Especialidad #${request.specialty_id}`}</h2>
                   <p>{category?.name ?? "Categoría no asociada"}</p>
@@ -168,13 +170,13 @@ export default async function MyRequestsPage() {
                   {request.status === "approved" && request.reviewed_at ? (
                     <p className="request-detail">Aprobada el {formatDate(request.reviewed_at)}</p>
                   ) : null}
-                  {request.status === "rejected" ? (
+                  {request.revoked_at ? <p className="specialty-prerequisite request-rejection-note">Motivo de retirada: {request.revocation_reason || "Sin observaciones adicionales."}</p> : null}\n                  {request.status === "rejected" ? (
                     <>
                       {request.reviewed_at ? <p className="request-detail">Rechazada el {formatDate(request.reviewed_at)}</p> : null}
                       {request.review_note ? <p className="specialty-prerequisite request-rejection-note">Motivo del rechazo: {request.review_note}</p> : <p className="request-status-detail">La solicitud fue rechazada sin observaciones adicionales.</p>}
                     </>
                   ) : null}
-                  {request.status === "cancelled" ? (
+                  {request.revoked_at && request.revoked_at ? <p className="request-detail">Retirada el {formatDate(request.revoked_at)}</p> : null}\n                  {request.status === "cancelled" ? (
                     <p className="request-status-detail">Solicitud cancelada.</p>
                   ) : null}
                 </article>
