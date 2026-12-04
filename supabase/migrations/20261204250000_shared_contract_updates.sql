@@ -240,18 +240,24 @@ end $$;
 
 create or replace function public.community_set_message_flags(p_message_id bigint,p_pinned boolean,p_announcement boolean)
 returns void language plpgsql security definer set search_path=''
-as $$
+as $
+declare v_current_announcement boolean;
 begin
   if auth.uid() is null or not private.is_session_authorized_for_app()
-     or not private.has_app_permission('CHAT','MANAGE')
-     or not private.has_app_permission('COMMUNICATIONS','MANAGE') then
-    raise exception 'No autorizado para modificar comunicados.' using errcode='42501';
+     or not private.has_app_permission('CHAT','MANAGE') then
+    raise exception 'No autorizado para modificar mensajes.' using errcode='42501';
+  end if;
+  select is_announcement into v_current_announcement
+  from public.community_messages where id=p_message_id and deleted_at is null for update;
+  if not found then raise exception 'El mensaje no existe o fue eliminado.' using errcode='P0002'; end if;
+  if coalesce(p_announcement,false) is distinct from coalesce(v_current_announcement,false)
+     and not private.has_app_permission('COMMUNICATIONS','MANAGE') then
+    raise exception 'No autorizado para cambiar el estado de comunicado.' using errcode='42501';
   end if;
   update public.community_messages set is_announcement=coalesce(p_announcement,false)
-  where id=p_message_id and deleted_at is null;
-  if not found then raise exception 'El mensaje no existe o fue eliminado.' using errcode='P0002'; end if;
+  where id=p_message_id;
   perform public.community_pin_message(p_message_id,coalesce(p_pinned,false));
-end $$;
+end $;
 
 create or replace function public.get_profile_photo_key(p_target_user_id uuid)
 returns text language plpgsql stable security definer set search_path=''
