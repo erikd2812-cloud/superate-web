@@ -17,6 +17,12 @@ function respond(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), { status, headers });
 }
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
+
 function decodeBase64(value: string): Uint8Array {
   const binary = atob(value);
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
@@ -67,14 +73,14 @@ async function loadKeys(privatePem: string) {
   const privateBase64 = privatePem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
   const privateKey = await crypto.subtle.importKey(
     "pkcs8",
-    decodeBase64(privateBase64),
+    toArrayBuffer(decodeBase64(privateBase64)),
     { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
     false,
     ["sign"],
   );
   const publicKey = await crypto.subtle.importKey(
     "spki",
-    decodeBase64(OFFLINE_LEASE_PUBLIC_KEY_DER_BASE64),
+    toArrayBuffer(decodeBase64(OFFLINE_LEASE_PUBLIC_KEY_DER_BASE64)),
     { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
     false,
     ["verify"],
