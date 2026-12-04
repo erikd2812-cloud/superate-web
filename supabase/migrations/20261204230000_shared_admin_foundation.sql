@@ -308,7 +308,7 @@ as $function$
 declare v_result jsonb;
 begin
   if auth.uid() is null or not private.is_session_authorized_for_app()
-     or not private.has_app_permission('USERS','ADMINISTER') then
+     or not private.is_primary_admin() then
     raise exception 'No autorizado para consultar grupos de permisos.' using errcode='42501';
   end if;
   select coalesce(jsonb_agg(jsonb_build_object('id',g.id,'group_key',g.group_key,
