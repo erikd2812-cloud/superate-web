@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { ProfilePhoto } from "@/components/profile-photo";
+import { removeProfilePhoto } from "@/app/actions/user-profile";
 
 type FilterName = "original" | "bw" | "warm" | "cool" | "vintage";
 const filters: Record<FilterName, string> = {
@@ -35,7 +36,7 @@ function drawCrop(
   context.restore();
 }
 
-export function ProfilePhotoManager({ userId, currentUrl, currentObjectKey, cooldownUntil, isAdmin = false }: {
+export function ProfilePhotoManager({ userId, currentUrl, currentObjectKey, cooldownUntil, isAdmin = false, photoResult = "" }: {
   userId: string;
   currentUrl: string | null;
   currentObjectKey: string | null;
@@ -219,7 +220,7 @@ export function ProfilePhotoManager({ userId, currentUrl, currentObjectKey, cool
           <p style={{ margin: "6px 0", color: "#b0b6b2", fontSize: 13, lineHeight: 1.6 }}>
             JPEG, PNG o WebP · Máximo 3 MB. {isAdmin ? "La administración puede cambiarla sin límite." : until ? `Podrás cambiarla libremente a partir del ${until}. Si vuelves a subir exactamente la misma imagen, no consume otro cambio.` : "Después de guardarla, podrás cambiarla una vez cada 30 días."}
           </p>
-          <label style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: 8, padding: "10px 14px", borderRadius: 7, background: "#f0a52b", color: "#111820", fontSize: 12, fontWeight: 700, cursor: busy ? "wait" : "pointer", opacity: busy ? .65 : 1 }}>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><label style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: 8, padding: "10px 14px", borderRadius: 7, background: "#f0a52b", color: "#111820", fontSize: 12, fontWeight: 700, cursor: busy ? "wait" : "pointer", opacity: busy ? .65 : 1 }}>
             Elegir fotografía
             <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => {
               const file = event.target.files?.[0];
