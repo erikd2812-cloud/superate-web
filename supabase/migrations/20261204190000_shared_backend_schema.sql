@@ -65,7 +65,8 @@ create table if not exists public.app_device_sessions (
   created_at timestamptz not null default now(),
   last_seen_at timestamptz not null default now(),
   revoked_at timestamptz,
-  authorization_version bigint not null
+  authorization_version bigint not null,
+  unique (auth_session_id)
 );
 create index if not exists app_device_sessions_user_active_idx
   on public.app_device_sessions(user_id, last_seen_at desc) where revoked_at is null;
@@ -162,11 +163,11 @@ create index if not exists admin_feedback_user_idx on public.admin_feedback(user
 create table if not exists public.app_notifications (
   id uuid primary key default gen_random_uuid(),
   recipient_user_id uuid not null references auth.users(id) on delete cascade,
-  notification_type text not null,
-  title text not null,
-  body text not null,
-  target_type text not null,
-  target_id text not null,
+  notification_type text not null check (notification_type in ('specialty_request_approved','specialty_request_rejected','chat_announcement','registration_approved','registration_rejected','feedback_update','account_status_changed')),
+  title text not null check (char_length(title) between 1 and 120),
+  body text not null check (char_length(body) between 1 and 500),
+  target_type text not null check (target_type in ('specialty_request','chat_message','user_registration','admin_feedback','account')),
+  target_id text not null check (char_length(target_id) between 1 and 80),
   dedupe_key text not null,
   created_at timestamptz not null default now(),
   read_at timestamptz,
@@ -181,10 +182,11 @@ create table if not exists public.app_push_tokens (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   app_device_session_id uuid not null references public.app_device_sessions(session_id) on delete cascade,
-  token text not null unique,
+  token text not null unique check (char_length(token) between 20 and 4096),
   platform text not null default 'android' check (platform in ('android')),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  unique (user_id, app_device_session_id)
 );
 create index if not exists app_push_tokens_user_idx on public.app_push_tokens(user_id);
 
