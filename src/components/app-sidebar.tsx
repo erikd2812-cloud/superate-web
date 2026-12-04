@@ -6,7 +6,7 @@ export default async function AppSidebar() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const userId = typeof data?.claims?.sub === "string" ? data.claims.sub : "";
-  const email = typeof data?.claims?.email === "string" ? data.claims.email.toLowerCase() : "";
+  let hasAdminAccess = false;
   let completedCount = 0;
   let chatUnreadCount = 0;
   let notificationUnreadCount = 0;
@@ -25,5 +25,5 @@ export default async function AppSidebar() {
     avatarUrl = profilePhoto.url;
     avatarObjectKey = profilePhoto.objectKey;
   }
-  return <SidebarNav isAdmin={email === "edavid021129@gmail.com"} completedCount={completedCount} chatUnreadCount={chatUnreadCount} notificationUnreadCount={notificationUnreadCount} avatarUrl={avatarUrl} avatarObjectKey={avatarObjectKey} />;
+  return <SidebarNav isAdmin={hasAdminAccess} completedCount={completedCount} chatUnreadCount={chatUnreadCount} notificationUnreadCount={notificationUnreadCount} avatarUrl={avatarUrl} avatarObjectKey={avatarObjectKey} />;
 }
