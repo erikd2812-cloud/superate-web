@@ -212,6 +212,7 @@ as $function$
 declare
   v_user_id uuid := auth.uid();
   v_auth_session_id uuid := nullif(auth.jwt() ->> 'session_id','')::uuid;
+  v_disconnected_auth_session_id uuid;
   v_version bigint;
 begin
   if v_user_id is null or v_auth_session_id is null then raise exception 'Debes iniciar sesión.' using errcode='42501'; end if;
@@ -225,9 +226,21 @@ begin
   end if;
   if p_session_id is null or p_device_id is null then raise exception 'Identificador de dispositivo no válido.' using errcode='22023'; end if;
 
-  if p_disconnect_session_id is not null then
-    update public.app_device_sessions ds set revoked_at=now()
-    where ds.session_id=p_disconnect_session_id and ds.user_id=v_user_id and ds.revoked_at is null;
+  if p_disconnect_session_id is not null and p_disconnect_session_id<>p_session_id then
+    update public.app_device_sessions ds
+    set revoked_at=now()
+    where ds.session_id=p_disconnect_session_id
+      and ds.user_id=v_user_id
+      and ds.revoked_at is null
+    returning ds.auth_session_id into v_disconnected_auth_session_id;
+
+    if v_disconnected_auth_session_id is not null then
+      insert into private.revoked_app_auth_sessions(auth_session_id,user_id,reason)
+      values(v_disconnected_auth_session_id,v_user_id,'DEVICE_SESSION_REPLACED')
+      on conflict(auth_session_id) do nothing;
+      delete from public.app_push_tokens
+      where app_device_session_id=p_disconnect_session_id;
+    end if;
   end if;
 
   insert into public.app_device_sessions(session_id,user_id,device_id,auth_session_id,device_label,authorization_version)
