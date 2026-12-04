@@ -46,7 +46,7 @@ Deno.serve(async (request: Request) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const privateKeyPem = Deno.env.get("APK_CATALOG_PRIVATE_KEY");
     if (!supabaseUrl || !serviceKey || !privateKeyPem) {
-      throw new Error("Required DEV server configuration is missing.");
+      throw new Error("Required Supabase server configuration is missing.");
     }
 
     const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
