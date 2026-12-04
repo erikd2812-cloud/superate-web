@@ -61,7 +61,7 @@ const errorMessages: Record<string, string> = {
 
 export default async function AdminUserDetailPage({ params, searchParams }: {
   params: Promise<{ userId: string }>;
-  searchParams: Promise<{ updated?: string; error?: string }>;
+  searchParams: Promise<{ updated?: string; error?: string; photo?: string }>;
 }) {
   const supabase = await createClient();
   const { data: authData, error: authError } = await supabase.auth.getClaims();
@@ -94,7 +94,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: {
         <p className="eyebrow">PANEL DE ADMINISTRACIÓN · FICHA PRIVADA</p>
         <h1>{user.username ? `@${user.username}` : user.display_name || "Usuario"}</h1>
         <p className="intro">Información privada y especialidades aprobadas. La contraseña nunca se muestra: puedes establecer una nueva desde el formulario administrativo.</p>
-        <ProfilePhotoManager userId={user.user_id} currentUrl={profilePhoto.url} currentObjectKey={profilePhoto.objectKey} cooldownUntil={profilePhoto.cooldownUntil} isAdmin={true} />
+        <ProfilePhotoManager userId={user.user_id} currentUrl={profilePhoto.url} currentObjectKey={profilePhoto.objectKey} cooldownUntil={profilePhoto.cooldownUntil} isAdmin={true} photoResult={query.photo ?? ""} />
         <div className="catalog-filter-actions">
           <Link className="logout-button" href="/admin/usuarios">← Volver a usuarios</Link>
           <span className="specialty-level">{user.status === "pending" ? "Pendiente" : user.status === "approved" ? "Cuenta aprobada" : user.status === "suspended" ? "Cuenta suspendida" : user.status === "blocked" ? "Cuenta bloqueada" : "Acceso rechazado"}</span>
