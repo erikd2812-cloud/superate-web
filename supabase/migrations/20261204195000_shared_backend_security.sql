@@ -155,7 +155,7 @@ end;
 $function$;
 
 create or replace function public.get_my_admin_permission_level(p_area text)
-returns integer language plpgsql stable security definer set search_path=''
+returns integer language plpgsql stable security invoker set search_path=''
 as $function$
 begin
   if auth.uid() is null or not private.is_session_authorized_for_app() then return 0; end if;
@@ -192,7 +192,7 @@ create or replace function public.has_app_permission(p_area text, p_level text)
 returns boolean
 language sql
 stable
-security definer
+security invoker
 set search_path = ''
 as $function$
   select private.has_app_permission($1,$2);
