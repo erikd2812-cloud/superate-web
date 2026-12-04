@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   assignCommunityBadge, createCommunityBadge, deleteCommunityBadge,
   deleteCommunityMessage, editCommunityMessage, markCommunityChatRead,
-  pinCommunityMessage, sendCommunityMessage, setCommunityMessageFlags, setCommunityUserRestriction,
+  sendCommunityMessage, setCommunityMessageFlags, setCommunityUserRestriction,
   toggleCommunityReaction, unassignCommunityBadge, updateCommunityBadge,
 } from "@/app/actions/community-chat";
 import { renderCommunityMessage } from "@/lib/community-chat-format";
@@ -71,13 +71,13 @@ export default function CommunityChatV2({ currentUserId, currentUsername, isAdmi
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [newMessages, setNewMessages] = useState(false);
   const [realtimeState, setRealtimeState] = useState("Conectando…");
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState<number | null>(null);
   const draftRef = useRef<HTMLTextAreaElement>(null);
   const editRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const nearBottom = useRef(true);
-  const muted = !isAdmin && !!mutedUntil && new Date(mutedUntil).getTime() > now;
+  const muted = !isAdmin && !!mutedUntil && (now === null || new Date(mutedUntil).getTime() > now);
 
   const loadData = useCallback(async (showSpinner = false) => {
     if (showSpinner) setLoading(true);
@@ -116,12 +116,16 @@ export default function CommunityChatV2({ currentUserId, currentUsername, isAdmi
     } finally {
       setLoading(false);
     }
-  }, [isAdmin]);
+  }, [isAdmin, supabasePublishableKey, supabaseUrl]);
 
-  useEffect(() => { void loadData(true); }, [loadData]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void loadData(true); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadData]);
   useEffect(() => {
     let supabase: ReturnType<typeof createClient> | null = null;
     let channel: ReturnType<ReturnType<typeof createClient>["channel"]> | null = null;
+    let errorTimer: number | null = null;
     try {
       // Realtime is optional for the chat to render. A browser-client setup
       // failure must not crash the entire route after its first paint.
@@ -138,15 +142,22 @@ export default function CommunityChatV2({ currentUserId, currentUsername, isAdmi
         .subscribe(status => setRealtimeState(status === "SUBSCRIBED" ? "En vivo" : status === "CHANNEL_ERROR" ? "Reconectando…" : "Conectando…"));
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "No se pudo iniciar la conexión en vivo.";
-      setRealtimeState("Sin conexión en vivo");
-      setLoadError(message || "No se pudo iniciar la conexión en vivo.");
+      errorTimer = window.setTimeout(() => {
+        setRealtimeState("Sin conexión en vivo");
+        setLoadError(message || "No se pudo iniciar la conexión en vivo.");
+      }, 0);
     }
     return () => {
+      if (errorTimer !== null) window.clearTimeout(errorTimer);
       if (supabase && channel) void supabase.removeChannel(channel);
     };
-  }, [currentUserId, loadData]);
-  useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 30000); return () => window.clearInterval(id); }, []);
-  useEffect(() => { if (!loading && messages.length) bottomRef.current?.scrollIntoView({block:"end"}); }, [loading]);
+  }, [currentUserId, loadData, supabasePublishableKey, supabaseUrl]);
+  useEffect(() => {
+    const initial = window.setTimeout(() => setNow(Date.now()), 0);
+    const id = window.setInterval(() => setNow(Date.now()), 30000);
+    return () => { window.clearTimeout(initial); window.clearInterval(id); };
+  }, []);
+  useEffect(() => { if (!loading && messages.length) bottomRef.current?.scrollIntoView({block:"end"}); }, [loading, messages.length]);
 
   const visibleMembers = useMemo(() => members.filter(member =>
     (member.username ?? "").toLowerCase().includes(memberSearch.toLowerCase())
@@ -270,7 +281,7 @@ export default function CommunityChatV2({ currentUserId, currentUsername, isAdmi
           <UserBadges userId={member.user_id} assignments={assignments} catalog={badges} onRemove={badge=>void removeBadge(member,badge)}/>
           {badges.length?<div className={styles.assignBadgeRow}><select aria-label={"Distintivo para "+member.username} value={badgeSelections[member.user_id]??""} onChange={event=>setBadgeSelections(current=>({...current,[member.user_id]:event.target.value}))}><option value="">Asignar distintivo…</option>{badges.filter(b=>!assignments.some(a=>a.user_id===member.user_id&&a.badge_id===b.id)).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select><button type="button" disabled={busy||!badgeSelections[member.user_id]} onClick={()=>void assignBadge(member)}>Asignar</button></div>:null}
         </div>
-        <div className={styles.memberActions}>{member.blocked_at?<button type="button" disabled={busy} onClick={()=>void moderate(member,"unblock")}>Desbloquear</button>:<>{member.muted_until&&new Date(member.muted_until).getTime()>now?<button type="button" disabled={busy} onClick={()=>void moderate(member,"unmute")}>Quitar silencio</button>:<button type="button" disabled={busy} onClick={()=>void moderate(member,"mute")}>Silenciar 1 h</button>}<button type="button" className={styles.dangerButton} disabled={busy} onClick={()=>void moderate(member,"block")}>Bloquear</button></>}</div>
+        <div className={styles.memberActions}>{member.blocked_at?<button type="button" disabled={busy} onClick={()=>void moderate(member,"unblock")}>Desbloquear</button>:<>{member.muted_until&&(now === null || new Date(member.muted_until).getTime()>now)?<button type="button" disabled={busy} onClick={()=>void moderate(member,"unmute")}>Quitar silencio</button>:<button type="button" disabled={busy} onClick={()=>void moderate(member,"mute")}>Silenciar 1 h</button>}<button type="button" className={styles.dangerButton} disabled={busy} onClick={()=>void moderate(member,"block")}>Bloquear</button></>}</div>
       </div>)}{!visibleMembers.length?<p className={styles.empty}>No se encontraron participantes.</p>:null}</div>
       <div className={styles.badgeAdmin}><h3>Distintivos disponibles</h3><p>Crea y administra etiquetas visibles junto al nombre de cada participante.</p>
         <div className={styles.createBadgeRow}><input value={newBadgeName} onChange={event=>setNewBadgeName(event.target.value)} maxLength={30} placeholder="Nombre del distintivo" aria-label="Nombre del nuevo distintivo"/><input type="color" value={newBadgeColor} onChange={event=>setNewBadgeColor(event.target.value)} aria-label="Color del distintivo"/><button type="button" disabled={busy||newBadgeName.trim().length<2} onClick={()=>void createBadge()}>Crear distintivo</button></div>

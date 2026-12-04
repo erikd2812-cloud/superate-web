@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { requireAdminPermission } from "@/lib/admin-access";
 import {
   assignAdminPermissionGroup, assignAdminRole, clearAdminPermissionOverride,
@@ -8,7 +7,7 @@ import {
 
 export const metadata = { title: "Operaciones administrativas" };
 
-type Row = Record<string, any>;
+type Row = Record<string, string | number | boolean | null | undefined>;
 function rows(value: unknown): Row[] { return Array.isArray(value) ? value as Row[] : []; }
 function count(value: unknown): string { return Number(value ?? 0).toLocaleString("es-ES"); }
 function date(value: unknown): string {
@@ -77,35 +76,35 @@ export default async function AdminOperationsPage({ searchParams }: { searchPara
           <div className="catalog-heading"><div><p className="eyebrow">CUENTAS</p><h2>Roles y estados</h2></div><span className="catalog-count">{users.length} cuentas</span></div>
           <div className="specialty-grid">
             {users.map((user) => (
-              <article className="specialty-card" key={user.user_id}>
+              <article className="specialty-card" key={String(user.user_id ?? "")}>
                 <span className="specialty-level">{user.status} · {user.admin_role ?? "USER"}</span>
                 <h3>{user.username ? `@${user.username}` : user.display_name ?? "Usuario"}</h3>
                 <form action={assignAdminRole} className="login-form">
-                  <input type="hidden" name="user_id" value={user.user_id}/>
-                  <label>Rol<select name="role" defaultValue={user.admin_role ?? "USER"}>{roles.map(role => <option key={role} value={role}>{role}</option>)}</select></label>
+                  <input type="hidden" name="user_id" value={String(user.user_id ?? "")}/>
+                  <label>Rol<select name="role" defaultValue={String(user.admin_role ?? "USER")}>{roles.map(role => <option key={role} value={role}>{role}</option>)}</select></label>
                   <button className="specialty-request-button" type="submit">Guardar rol</button>
                 </form>
                 <form action={setAdminUserStatus} className="login-form">
-                  <input type="hidden" name="user_id" value={user.user_id}/>
-                  <label>Estado<select name="status" defaultValue={user.status === "blocked" || user.status === "suspended" ? user.status : "approved"}><option value="approved">Aprobada / Reactivar</option><option value="suspended">Suspender</option><option value="blocked">Bloquear</option></select></label>
+                  <input type="hidden" name="user_id" value={String(user.user_id ?? "")}/>
+                  <label>Estado<select name="status" defaultValue={typeof user.status === "string" && (user.status === "blocked" || user.status === "suspended") ? user.status : "approved"}><option value="approved">Aprobada / Reactivar</option><option value="suspended">Suspender</option><option value="blocked">Bloquear</option></select></label>
                   <label>Fin de suspensión (opcional)<input type="datetime-local" name="suspended_until"/></label>
                   <label>Motivo<input name="reason" minLength={3} maxLength={500} placeholder="Motivo del cambio"/></label>
                   <button className="logout-button" type="submit">Actualizar estado</button>
                 </form>
                 {groups.length ? <form action={assignAdminPermissionGroup} className="login-form">
-                  <input type="hidden" name="user_id" value={user.user_id}/>
-                  <label>Grupo de permisos<select name="group_id" defaultValue=""><option value="">Seleccionar grupo…</option>{groups.map(group => <option key={group.id} value={group.id}>{group.display_name}</option>)}</select></label>
+                  <input type="hidden" name="user_id" value={String(user.user_id ?? "")}/>
+                  <label>Grupo de permisos<select name="group_id" defaultValue=""><option value="">Seleccionar grupo…</option>{groups.map(group => <option key={String(group.id ?? "")} value={String(group.id ?? "")}>{group.display_name}</option>)}</select></label>
                   <button className="specialty-request-button" type="submit">Asignar grupo</button>
                 </form> : null}
                 <form action={setAdminPermissionOverride} className="login-form">
-                  <input type="hidden" name="user_id" value={user.user_id}/>
+                  <input type="hidden" name="user_id" value={String(user.user_id ?? "")}/>
                   <label>Área<select name="area">{areas.map(area => <option key={area}>{area}</option>)}</select></label>
                   <label>Modo<select name="mode"><option value="LIMIT">Limitar</option><option value="DENY">Denegar</option></select></label>
                   <label>Nivel máximo<select name="maximum_level"><option value="NONE">Ninguno</option><option value="VIEW">Consultar</option><option value="MANAGE">Gestionar</option><option value="ADMINISTER">Administrar</option></select></label>
                   <button className="specialty-request-button" type="submit">Guardar restricción</button>
                 </form>
                 <form action={clearAdminPermissionOverride} className="login-form">
-                  <input type="hidden" name="user_id" value={user.user_id}/>
+                  <input type="hidden" name="user_id" value={String(user.user_id ?? "")}/>
                   <label>Quitar restricción de área<select name="area">{areas.map(area => <option key={area}>{area}</option>)}</select></label>
                   <button className="logout-button" type="submit">Quitar override</button>
                 </form>
@@ -128,12 +127,12 @@ export default async function AdminOperationsPage({ searchParams }: { searchPara
         <section className="catalog-section">
           <div className="catalog-heading"><div><p className="eyebrow">REPORTES</p><h2>Errores y sugerencias</h2></div><span className="catalog-count">{feedback.length} reportes</span></div>
           <div className="specialty-grid">
-            {feedback.map(item => <article className="specialty-card" key={item.id}>
+            {feedback.map(item => <article className="specialty-card" key={String(item.id ?? "")}>
               <span className="specialty-level">{item.status} · {item.category}</span><h3>{item.subject}</h3><p>{item.body}</p><p>Usuario: {item.username}</p>
               <form action={updateAdminFeedback} className="login-form">
-                <input type="hidden" name="feedback_id" value={item.id}/>
-                <label>Estado<select name="status" defaultValue={item.status}><option value="open">Recibido</option><option value="in_progress">En revisión</option><option value="resolved">Resuelto</option><option value="closed">Cerrado</option></select></label>
-                <label>Nota administrativa<textarea name="admin_note" rows={2} maxLength={1000} defaultValue={item.admin_note ?? ""}/></label>
+                <input type="hidden" name="feedback_id" value={String(item.id ?? "")}/>
+                <label>Estado<select name="status" defaultValue={String(item.status ?? "")}><option value="open">Recibido</option><option value="in_progress">En revisión</option><option value="resolved">Resuelto</option><option value="closed">Cerrado</option></select></label>
+                <label>Nota administrativa<textarea name="admin_note" rows={2} maxLength={1000} defaultValue={String(item.admin_note ?? "")}/></label>
                 <button className="specialty-request-button" type="submit">Actualizar reporte</button>
               </form>
             </article>)}
@@ -143,11 +142,11 @@ export default async function AdminOperationsPage({ searchParams }: { searchPara
         <section className="catalog-section">
           <div className="catalog-heading"><div><p className="eyebrow">ACREDITACIONES</p><h2>Historial de acreditaciones</h2></div><span className="catalog-count">{accreditations.length} registros</span></div>
           <div className="specialty-grid">
-            {accreditations.map(item => <article className="specialty-card" key={item.id}>
+            {accreditations.map(item => <article className="specialty-card" key={String(item.id ?? "")}>
               <span className="specialty-level">{item.revoked_at ? "Retirada" : "Activa"}</span><h3>{item.specialty_name}</h3>
               <p>{item.username} · {item.category_name}</p><p>Acreditada: {date(item.accredited_at)}</p>
               {item.revoked_at ? <p>Retirada: {date(item.revoked_at)} · {item.revocation_reason}</p> : <form action={revokeAdminAccreditation} className="login-form">
-                <input type="hidden" name="request_id" value={item.id}/>
+                <input type="hidden" name="request_id" value={String(item.id ?? "")}/>
                 <label>Motivo de retirada<input name="reason" minLength={3} maxLength={500} required/></label>
                 <button className="logout-button" type="submit">Retirar acreditación</button>
               </form>}
@@ -158,9 +157,9 @@ export default async function AdminOperationsPage({ searchParams }: { searchPara
         <section className="catalog-section">
           <div className="catalog-heading"><div><p className="eyebrow">DISPOSITIVOS</p><h2>Sesiones registradas</h2></div><span className="catalog-count">{sessions.length} sesiones</span></div>
           <div className="specialty-grid">
-            {sessions.map(item => <article className="specialty-card" key={item.session_id}>
+            {sessions.map(item => <article className="specialty-card" key={String(item.session_id ?? "")}>
               <span className="specialty-level">{item.revoked_at ? "Revocada" : "Activa"}</span><h3>{item.device_label}</h3><p>{item.username} · Última actividad: {date(item.last_seen_at)}</p>
-              {!item.revoked_at ? <form action={revokeAdminDeviceSession} className="login-form"><input type="hidden" name="session_id" value={item.session_id}/><label>Motivo<input name="reason" minLength={3} maxLength={500} required/></label><button className="logout-button" type="submit">Revocar sesión</button></form> : null}
+              {!item.revoked_at ? <form action={revokeAdminDeviceSession} className="login-form"><input type="hidden" name="session_id" value={String(item.session_id ?? "")}/><label>Motivo<input name="reason" minLength={3} maxLength={500} required/></label><button className="logout-button" type="submit">Revocar sesión</button></form> : null}
             </article>)}
           </div>
         </section>
@@ -168,28 +167,28 @@ export default async function AdminOperationsPage({ searchParams }: { searchPara
         <section className="catalog-section">
           <div className="catalog-heading"><div><p className="eyebrow">AUDITORÍA</p><h2>Actividad administrativa</h2></div><span className="catalog-count">{audits.length} eventos</span></div>
           <div className="specialty-grid">
-            {audits.map(item => <article className="specialty-card" key={item.id}><span className="specialty-level">{item.action}</span><h3>{item.actor_username || "Sistema"} → {item.target_username || "—"}</h3><p>{item.note || "Sin nota"}</p><p>{date(item.created_at)}</p></article>)}
+            {audits.map(item => <article className="specialty-card" key={String(item.id ?? "")}><span className="specialty-level">{item.action}</span><h3>{item.actor_username || "Sistema"} → {item.target_username || "—"}</h3><p>{item.note || "Sin nota"}</p><p>{date(item.created_at)}</p></article>)}
           </div>
         </section>
 
         <section className="catalog-section">
           <div className="catalog-heading"><div><p className="eyebrow">REGISTROS</p><h2>Historial de revisiones</h2></div><span className="catalog-count">{history.length} registros</span></div>
           <div className="specialty-grid">
-            {history.map(item => <article className="specialty-card" key={item.review_id ?? item.user_id + item.reviewed_at}><span className="specialty-level">{item.status}</span><h3>{item.username}</h3><p>Nota visible: {item.review_note || "—"}</p><p>Nota privada: {item.private_note || "—"}</p><p>{date(item.reviewed_at)}</p></article>)}
+            {history.map(item => <article className="specialty-card" key={String(item.review_id ?? "") || (String(item.user_id ?? "") + String(item.reviewed_at ?? ""))}><span className="specialty-level">{item.status}</span><h3>{item.username}</h3><p>Nota visible: {item.review_note || "—"}</p><p>Nota privada: {item.private_note || "—"}</p><p>{date(item.reviewed_at)}</p></article>)}
           </div>
         </section>
 
         <section className="catalog-section">
           <div className="catalog-heading"><div><p className="eyebrow">RECURSOS</p><h2>Manifiesto de insignias</h2></div><span className="catalog-count">{resources.length} recursos</span></div>
           <div className="specialty-grid">
-            {resources.map(item => <article className="specialty-card" key={item.specialty_code}><span className="specialty-level">{item.specialty_code}</span><h3>{item.specialty_name}</h3><p>Catálogo v{item.catalog_version}</p><p>SHA-256: <code>{item.sha256}</code></p></article>)}
+            {resources.map(item => <article className="specialty-card" key={String(item.specialty_code ?? "")}><span className="specialty-level">{item.specialty_code}</span><h3>{item.specialty_name}</h3><p>Catálogo v{item.catalog_version}</p><p>SHA-256: <code>{item.sha256}</code></p></article>)}
           </div>
         </section>
 
         <section className="catalog-section">
           <div className="catalog-heading"><div><p className="eyebrow">CHAT</p><h2>Actividad comunitaria</h2></div><span className="catalog-count">{chat.length} mensajes</span></div>
           <div className="specialty-grid">
-            {chat.map(item => <article className="specialty-card" key={item.id}><span className="specialty-level">{item.is_announcement ? "Comunicado" : item.pinned_at ? "Fijado" : "Mensaje"}</span><h3>{item.author_username}</h3><p>{item.body}</p><p>{date(item.created_at)}</p></article>)}
+            {chat.map(item => <article className="specialty-card" key={String(item.id ?? "")}><span className="specialty-level">{item.is_announcement ? "Comunicado" : item.pinned_at ? "Fijado" : "Mensaje"}</span><h3>{item.author_username}</h3><p>{item.body}</p><p>{date(item.created_at)}</p></article>)}
           </div>
         </section>
       </section>

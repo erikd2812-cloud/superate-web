@@ -3,23 +3,31 @@
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
+type RefreshedPhoto = {
+  src: string | null;
+  objectKey: string | null;
+  value: string | null;
+};
+
 export function ProfilePhoto({ src, objectKey = null, size = 88, alt = "Fotografía de perfil" }: {
   src: string | null;
   objectKey?: string | null;
   size?: number;
   alt?: string;
 }) {
-  const [displaySrc, setDisplaySrc] = useState(src);
+  const [refreshed, setRefreshed] = useState<RefreshedPhoto | null>(null);
   const refreshAttempted = useRef(false);
+  const displaySrc = refreshed?.src === src && refreshed?.objectKey === objectKey
+    ? refreshed.value
+    : src;
 
   useEffect(() => {
-    setDisplaySrc(src);
     refreshAttempted.current = false;
   }, [src, objectKey]);
 
   async function refreshExpiredImage() {
     if (!objectKey || refreshAttempted.current) {
-      setDisplaySrc(null);
+      setRefreshed({ src, objectKey, value: null });
       return;
     }
     refreshAttempted.current = true;
@@ -29,12 +37,12 @@ export function ProfilePhoto({ src, objectKey = null, size = 88, alt = "Fotograf
         .from("profile-photos")
         .createSignedUrl(objectKey, 60 * 60);
       if (error || !data?.signedUrl) {
-        setDisplaySrc(null);
+        setRefreshed({ src, objectKey, value: null });
         return;
       }
-      setDisplaySrc(data.signedUrl);
+      setRefreshed({ src, objectKey, value: data.signedUrl });
     } catch {
-      setDisplaySrc(null);
+      setRefreshed({ src, objectKey, value: null });
     }
   }
 
