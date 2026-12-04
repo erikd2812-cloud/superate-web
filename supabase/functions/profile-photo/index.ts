@@ -146,44 +146,86 @@ Deno.serve(async (req: Request) => {
   }
 
   const hash = await sha256Hex(bytes);
-  const key = `${targetUserId}/${crypto.randomUUID()}.${extension}`;
-  const { error: uploadError } = await admin.storage.from(BUCKET).upload(key, bytes, {
+  const { data: currentAsset, error: currentAssetError } = await userClient
+    .from("profile_photo_assets")
+    .select("object_key,sha256,changed_at")
+    .eq("user_id", targetUserId)
+    .maybeSingle();
+  if (currentAssetError) return json({ error: "PHOTO_NOT_AUTHORIZED" }, 403);
+
+  if (targetUserId !== user.id) {
+    const { data: canManage, error: permissionError } = await userClient.rpc("is_profile_photo_admin");
+    if (permissionError || canManage !== true) return json({ error: "PHOTO_NOT_AUTHORIZED" }, 403);
+  }
+
+  const previousKey = typeof currentAsset?.object_key === "string" ? currentAsset.object_key : null;
+  if (previousKey && currentAsset?.sha256 === hash) {
+    return json({
+      photo_key: previousKey,
+      sha256: hash,
+      updated_at: currentAsset.changed_at ?? null,
+      unchanged: true,
+    });
+  }
+
+  // Older Web uploads predate the SHA-256 column. Compare the actual stored bytes
+  // so uploading the same image remains allowed during the 30-day cooldown.
+  if (previousKey && !currentAsset?.sha256) {
+    const { data: previousPhoto, error: previousPhotoError } = await admin.storage.from(BUCKET).download(previousKey);
+    if (!previousPhotoError && previousPhoto) {
+      const previousBytes = new Uint8Array(await previousPhoto.arrayBuffer());
+      if (await sha256Hex(previousBytes) === hash) {
+        const { error: backfillError } = await userClient.rpc("set_profile_photo_key", {
+          p_target_user_id: targetUserId,
+          p_photo_key: previousKey,
+          p_photo_sha256: hash,
+        });
+        if (backfillError) return json({ error: "PHOTO_METADATA_UPDATE_FAILED" }, 500);
+        return json({
+          photo_key: previousKey,
+          sha256: hash,
+          updated_at: currentAsset?.changed_at ?? null,
+          unchanged: true,
+        });
+      }
+    }
+  }
+
+  const key = targetUserId + "/" + crypto.randomUUID() + "." + extension;
+  const { error: uploadError } = await userClient.storage.from(BUCKET).upload(key, bytes, {
     contentType: mimeType,
     cacheControl: "0",
     upsert: false,
   });
-  if (uploadError) return json({ error: "PHOTO_UPLOAD_FAILED" }, 502);
+  if (uploadError) {
+    const message = uploadError.message?.toUpperCase() ?? "";
+    if (message.includes("PROFILE_PHOTO_COOLDOWN")) {
+      return json({ error: "PHOTO_CHANGE_COOLDOWN" }, 429);
+    }
+    if (message.includes("ROW-LEVEL SECURITY") || message.includes("NOT AUTHORIZED")) {
+      return json({ error: "PHOTO_NOT_AUTHORIZED" }, 403);
+    }
+    return json({ error: "PHOTO_UPLOAD_FAILED" }, 502);
+  }
 
+  // The authenticated Storage trigger has already switched the active object
+  // and enforced the cooldown. This RPC attaches the server-computed digest.
   const { data, error } = await userClient.rpc("set_profile_photo_key", {
     p_target_user_id: targetUserId,
     p_photo_key: key,
     p_photo_sha256: hash,
   });
   if (error) {
-    await removeObject(admin, key).catch(() => undefined);
-    const status = error.message?.includes("PROFILE_PHOTO_COOLDOWN_ACTIVE") ? 429 : 403;
-    return json({ error: status === 429 ? "PHOTO_CHANGE_COOLDOWN" : "PHOTO_NOT_AUTHORIZED" }, status);
+    // Do not delete the new object: the Storage trigger has made it active.
+    return json({ error: "PHOTO_UPLOADED_METADATA_UPDATE_FAILED" }, 500);
   }
 
   const row = rpcRow(data);
-  if (!row) {
-    await removeObject(admin, key).catch(() => undefined);
-    return json({ error: "PHOTO_UPDATE_FAILED" }, 500);
-  }
+  if (!row) return json({ error: "PHOTO_UPLOADED_METADATA_UPDATE_FAILED" }, 500);
 
-  if (row.unchanged === true) {
-    await removeObject(admin, key).catch(() => undefined);
-    return json({
-      photo_key: row.new_photo_key ?? null,
-      sha256: hash,
-      updated_at: row.changed_at ?? null,
-      unchanged: true,
-    });
-  }
-
-  if (typeof row.old_photo_key === "string" && row.old_photo_key !== key) {
+  if (previousKey && previousKey !== key) {
     try {
-      await removeObject(admin, row.old_photo_key);
+      await removeObject(admin, previousKey);
     } catch {
       return json({ error: "PHOTO_UPDATED_BUT_OLD_FILE_CLEANUP_FAILED" }, 502);
     }
@@ -193,6 +235,6 @@ Deno.serve(async (req: Request) => {
     photo_key: key,
     sha256: hash,
     updated_at: row.changed_at ?? null,
-    unchanged: false,
+    unchanged: row.unchanged === true,
   });
 });
