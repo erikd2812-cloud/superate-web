@@ -62,7 +62,8 @@ cross join (values
 on conflict (group_id,area) do update set permission_level=excluded.permission_level;
 
 create or replace function private.write_admin_audit_event(
-  p_actor uuid,p_target uuid,p_action text,p_before jsonb,p_after jsonb,p_note text default null
+  p_actor uuid,p_target uuid,p_action text,
+  p_before jsonb default '{}'::jsonb,p_after jsonb default '{}'::jsonb,p_note text default null
 ) returns bigint
 language plpgsql security definer set search_path=''
 as $function$
