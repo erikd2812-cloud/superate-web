@@ -1,6 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const ADMIN_USER_ID = "ca1d5bb2-debf-43b9-a685-a2792cf32737";
 const allowedOrigins = new Set([
   "https://superate-web.edavid021129.workers.dev",
   "https://feature-usernames-superate-web.edavid021129.workers.dev",
@@ -49,11 +48,16 @@ Deno.serve(async (req: Request) => {
     const url = Deno.env.get("SUPABASE_URL")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const authClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: authData, error: authError } = await authClient.auth.getUser(token);
-    if (authError || authData.user?.id !== ADMIN_USER_ID) {
-      return Response.json({ error: "FORBIDDEN" }, { status: 403, headers });
-    }
+    const authClient = createClient(url, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    const { data: authData, error: authError } = await authClient.auth.getUser();
+    if (authError || !authData.user) return Response.json({ error: "UNAUTHORIZED" }, { status: 401, headers });
+    const { data: canManageUsers, error: permissionError } = await authClient.rpc("has_app_permission", {
+      p_area: "USERS", p_level: "MANAGE",
+    });
+    if (permissionError || canManageUsers !== true) return Response.json({ error: "FORBIDDEN" }, { status: 403, headers });
 
     const body = await req.json();
     const userId = String(body.user_id ?? "");
