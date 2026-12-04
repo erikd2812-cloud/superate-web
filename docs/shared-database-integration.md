@@ -48,3 +48,23 @@ No se debe duplicar el registro canónico con una segunda tabla independiente de
 ## Restricción de despliegue
 
 Este trabajo se desarrolla en una rama separada. No se aplican migraciones, cambios de RLS, funciones, buckets ni configuración al proyecto oficial hasta contar con autorización expresa y haber validado las migraciones en un entorno aislado.
+
+
+## Estado técnico de la rama de integración
+
+- Las migraciones preparan las extensiones Android de forma aditiva; no se han aplicado al proyecto Supabase oficial.
+- El manifiesto de insignias incluye 519 entradas. La comprobación comparativa confirmó que códigos, hashes y versión coinciden con DEV y cubren exactamente los 519 códigos actuales del catálogo oficial.
+- `app_catalog_state` se inicializa desde la versión real del manifiesto, para que la Edge Function de manifiesto firmado no rechace el catálogo por discrepancia de versión.
+- `profile_photo_assets` conserva su contrato Web y añade un campo SHA-256 nullable para que las cargas Android puedan verificar integridad sin invalidar filas existentes.
+- Las consultas Web que determinan solicitudes/acreditaciones activas excluyen filas con `revoked_at` informado. La acreditación activa sigue siendo una solicitud aprobada no revocada.
+- Las funciones de manifiesto y autorización offline usan pares de claves cuya parte pública coincide exactamente con la fijada en Android.
+
+### Configuración pendiente para el despliegue autorizado
+
+- `APK_CATALOG_PRIVATE_KEY`
+- `OFFLINE_LEASE_PRIVATE_KEY`
+- `FCM_SERVICE_ACCOUNT_JSON`
+
+Estas credenciales se configuran como secretos de Supabase; no se guardan en este repositorio. Las variables estándar `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY` las proporciona Supabase al runtime de Edge Functions.
+
+La integración solo se considera lista para pasar a pruebas después de validar las migraciones y las compilaciones. El despliegue productivo, el cambio de tráfico y la eliminación de DEV son operaciones posteriores, no acciones de esta rama.
