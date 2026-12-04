@@ -163,7 +163,7 @@ create index if not exists admin_feedback_user_idx on public.admin_feedback(user
 create table if not exists public.app_notifications (
   id uuid primary key default gen_random_uuid(),
   recipient_user_id uuid not null references auth.users(id) on delete cascade,
-  notification_type text not null check (notification_type in ('specialty_request_approved','specialty_request_rejected','chat_announcement','registration_approved','registration_rejected','feedback_update','account_status_changed')),
+  notification_type text not null check (notification_type in ('specialty_request_approved','specialty_request_rejected','chat_announcement','registration_approved','registration_rejected','feedback_update','account_status_changed','specialty_accreditation_revoked')),
   title text not null check (char_length(title) between 1 and 120),
   body text not null check (char_length(body) between 1 and 500),
   target_type text not null check (target_type in ('specialty_request','chat_message','user_registration','admin_feedback','account')),
