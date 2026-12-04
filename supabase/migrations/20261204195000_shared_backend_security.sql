@@ -484,6 +484,7 @@ begin
 end;
 $function$;
 
+-- Registration managers may read pending access rows to review account requests.
 drop policy if exists user_access_select_admin_roles on public.user_access;
 create policy user_access_select_admin_roles on public.user_access
   for select to authenticated
