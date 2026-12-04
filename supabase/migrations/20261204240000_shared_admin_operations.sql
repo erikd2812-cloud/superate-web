@@ -235,7 +235,7 @@ begin
     jsonb_build_object('request_id',p_request_id,'specialty_name',v_specialty,'revocation_reason',trim(p_reason)),trim(p_reason));
   insert into public.app_notifications(recipient_user_id,notification_type,title,body,target_type,target_id,dedupe_key)
   values(v_user,'specialty_accreditation_revoked','Acreditación retirada',
-    'Tu acreditación de '||v_specialty||' fue retirada. Motivo: '||trim(p_reason),
+    left('Tu acreditación de '||v_specialty||' fue retirada. Motivo: '||trim(p_reason),500),
     'specialty_request',p_request_id::text,'specialty-accreditation-revoked:'||p_request_id)
   on conflict(recipient_user_id,dedupe_key) do nothing;
   return true;
