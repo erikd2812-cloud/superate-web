@@ -1,5 +1,12 @@
 -- Unify shared contracts while retaining each client UI and platform-specific behavior.
 
+-- Canonical revocation metadata extends the existing approved-request accreditation model.
+alter table public.specialty_requests
+  add column if not exists revoked_at timestamptz,
+  add column if not exists revoked_by uuid references auth.users(id) on delete set null,
+  add column if not exists revocation_reason text;
+
+
 -- A revoked approved request is historical, not an active accreditation; allow a fresh request.
 drop index if exists public.specialty_requests_one_active_per_user_specialty;
 create unique index specialty_requests_one_active_per_user_specialty
