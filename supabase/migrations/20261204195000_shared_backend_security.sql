@@ -109,7 +109,7 @@ begin
   select ua.admin_role into v_role
   from public.user_access ua
   where ua.user_id=v_user_id and ua.status='approved';
-  if v_role is null or v_role='USER' then return false; end if;
+  if v_role is null then return false; end if;
 
   if v_role='PRIMARY_ADMIN' then
     return lower(coalesce(auth.jwt() ->> 'email',''))='edavid021129@gmail.com'
