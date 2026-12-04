@@ -12,6 +12,7 @@ on:
   pull_request:
     paths:
       - "supabase/migrations/**"
+      - "supabase/functions/**"
       - "supabase/config.toml"
       - ".github/workflows/validate-shared-backend.yml"
   workflow_dispatch:
