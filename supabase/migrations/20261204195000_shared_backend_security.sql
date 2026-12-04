@@ -515,3 +515,50 @@ grant execute on function public.set_admin_permission_override(uuid,text,text,te
 grant execute on function public.clear_admin_permission_override(uuid,text) to authenticated;
 grant execute on function public.list_admin_permission_groups() to authenticated;
 grant execute on function public.assign_admin_permission_group(uuid,uuid) to authenticated;
+
+
+-- Service-role-only persistent rate limiting for native recovery and offline leases.
+create or replace function public.consume_auth_rate_limit(
+  p_scope text,
+  p_key_hash text,
+  p_max_attempts integer,
+  p_window_seconds integer
+)
+returns boolean
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_allowed boolean;
+  v_now timestamptz := clock_timestamp();
+  v_rate_key text;
+begin
+  if p_scope not in ('username-login-ip','username-login-user','username-recovery-ip','username-recovery-identifier')
+     or p_key_hash !~ '^[a-f0-9]{64}$'
+     or p_max_attempts < 1 or p_max_attempts > 100
+     or p_window_seconds < 1 or p_window_seconds > 3600 then
+    raise exception 'Invalid rate-limit parameters.' using errcode='22023';
+  end if;
+
+  v_rate_key := p_scope || ':' || p_key_hash;
+  insert into private.auth_rate_limits as current_limit
+    (rate_key,window_started_at,attempts,updated_at)
+  values (v_rate_key,v_now,1,v_now)
+  on conflict (rate_key) do update
+    set window_started_at = case
+          when current_limit.window_started_at <= v_now - make_interval(secs => p_window_seconds) then v_now
+          else current_limit.window_started_at end,
+        attempts = case
+          when current_limit.window_started_at <= v_now - make_interval(secs => p_window_seconds) then 1
+          else current_limit.attempts + 1 end,
+        updated_at = v_now
+  returning attempts <= p_max_attempts into v_allowed;
+
+  delete from private.auth_rate_limits where updated_at < v_now - interval '2 days';
+  return v_allowed;
+end;
+$function$;
+
+revoke all on function public.consume_auth_rate_limit(text,text,integer,integer) from public,anon,authenticated;
+grant execute on function public.consume_auth_rate_limit(text,text,integer,integer) to service_role;
