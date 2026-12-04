@@ -7,8 +7,8 @@ import { ProfilePhotoManager } from "@/components/profile-photo-manager";
 
 export const metadata = { title: "Mi cuenta" };
 
-export default async function AccountPage() {
-  const supabase = await createClient();
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ photo?: string }> }) {
+  const params = await searchParams;\n  const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   if (error || !data?.claims?.sub) redirect("/login");
   const { data: access } = await supabase.from("user_access")
@@ -26,7 +26,7 @@ export default async function AccountPage() {
         <p className="eyebrow">PERFIL PRIVADO</p>
         <h1>Mi cuenta.</h1>
         <p className="intro">Consulta tus datos privados. Tu nombre completo, correo, fecha de nacimiento y teléfono solo son visibles para ti y la administración.</p>
-        <ProfilePhotoManager userId={data.claims.sub} currentUrl={profilePhoto.url} currentObjectKey={profilePhoto.objectKey} cooldownUntil={profilePhoto.cooldownUntil} isAdmin={isAdmin} />
+        <ProfilePhotoManager userId={data.claims.sub} currentUrl={profilePhoto.url} currentObjectKey={profilePhoto.objectKey} cooldownUntil={profilePhoto.cooldownUntil} isAdmin={isAdmin} photoResult={params.photo ?? ""} />
         <div className="workspace-panel account-details">
           <p><span>Nombre completo</span><strong>{access.display_name || "No especificado"}</strong></p>
           <p><span>Correo electrónico</span><strong>{access.email || "—"}</strong></p>
