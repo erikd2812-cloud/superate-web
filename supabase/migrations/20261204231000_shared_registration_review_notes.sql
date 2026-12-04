@@ -136,31 +136,31 @@ end;
 $function$;
 
 create or replace function public.review_user_access_v2(p_user_id uuid,p_status text,p_review_note text default null)
-returns void language sql security definer set search_path=''
+returns void language sql security invoker set search_path=''
 as $function$
   select private.review_user_access_v2($1,$2,$3,null)
 $function$;
 
 create or replace function public.review_user_access_v2(p_user_id uuid,p_status text,p_review_note text,p_private_note text)
-returns void language sql security definer set search_path=''
+returns void language sql security invoker set search_path=''
 as $function$
   select private.review_user_access_v2($1,$2,$3,$4)
 $function$;
 
 create or replace function public.review_user_access_batch(p_reviews jsonb)
-returns integer language sql security definer set search_path=''
+returns integer language sql security invoker set search_path=''
 as $function$
   select private.review_user_access_batch($1)
 $function$;
 
 create or replace function public.admin_list_registration_history(p_limit integer default 100)
-returns jsonb language sql stable security definer set search_path=''
+returns jsonb language sql stable security invoker set search_path=''
 as $function$
   select private.admin_list_registration_history($1)
 $function$;
 
 create or replace function public.review_user_access(p_user_id uuid,p_status text)
-returns void language sql security definer set search_path=''
+returns void language sql security invoker set search_path=''
 as $function$
   select private.review_user_access_v2($1,$2,null,null)
 $function$;
