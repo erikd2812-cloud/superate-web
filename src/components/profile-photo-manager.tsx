@@ -42,6 +42,7 @@ export function ProfilePhotoManager({ userId, currentUrl, currentObjectKey, cool
   currentObjectKey: string | null;
   cooldownUntil: string | null;
   isAdmin?: boolean;
+  photoResult?: string;
 }) {
   const router = useRouter();
   const previewRef = useRef<HTMLCanvasElement>(null);
