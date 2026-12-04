@@ -395,7 +395,7 @@ begin
   end if;
   if p_area not in ('USERS','REGISTRATIONS','SPECIALTIES','ACCREDITATIONS','CHAT','COMMUNICATIONS','NOTIFICATIONS','SESSIONS','REPORTS','RESOURCES','AUDIT','FEEDBACK')
      or p_mode not in ('DENY','LIMIT')
-     or p_maximum_level not in ('NONE','VIEW','MANAGE','ADMINISTER') then
+     or p_maximum_level not in ('NONE','VIEW','MANAGE','ADMINISTER')\n     or (p_mode='DENY' and p_maximum_level<>'NONE') then
     raise exception 'Override no válido.' using errcode='22023';
   end if;
   insert into public.admin_permission_overrides(user_id,area,mode,maximum_level,updated_by,updated_at)
@@ -464,7 +464,7 @@ begin
   end if;
   insert into private.admin_user_permission_groups(user_id,group_id,assigned_by)
   values(p_user_id,p_group_id,auth.uid())
-  on conflict(user_id,group_id) do nothing;
+  on conflict(user_id) do update set group_id=excluded.group_id,assigned_by=auth.uid(),assigned_at=now();
   update public.user_access set authorization_version=authorization_version+1,updated_at=now() where user_id=p_user_id;
   perform private.write_admin_audit_event(auth.uid(),p_user_id,'ADMIN_PERMISSION_GROUP_ASSIGNED','{}'::jsonb,jsonb_build_object('group_id',p_group_id),null);
 end;
