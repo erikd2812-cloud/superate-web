@@ -177,6 +177,10 @@ revoke all on function public.review_user_access_batch(jsonb) from public,anon;
 revoke all on function public.admin_list_registration_history(integer) from public,anon;
 revoke all on function public.review_user_access(uuid,text) from public,anon;
 
+grant execute on function private.review_user_access_v2(uuid,text,text) to authenticated;
+grant execute on function private.review_user_access_v2(uuid,text,text,text) to authenticated;
+grant execute on function private.review_user_access_batch(jsonb) to authenticated;
+grant execute on function private.admin_list_registration_history(integer) to authenticated;
 grant execute on function public.review_user_access_v2(uuid,text,text) to authenticated;
 grant execute on function public.review_user_access_v2(uuid,text,text,text) to authenticated;
 grant execute on function public.review_user_access_batch(jsonb) to authenticated;
