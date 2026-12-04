@@ -6,6 +6,12 @@ alter table public.profile_photo_assets
   add column if not exists sha256 text
   check (sha256 is null or (length(sha256) = 64 and sha256 !~ '[^a-f0-9]'));
 
+-- A revoked approved request is historical, not an active accreditation; allow a fresh request.
+drop index if exists public.specialty_requests_one_active_per_user_specialty;
+create unique index specialty_requests_one_active_per_user_specialty
+  on public.specialty_requests(user_id, specialty_id)
+  where (status = 'pending' or (status = 'approved' and revoked_at is null));
+
 create or replace function public.is_community_admin()
 returns boolean language sql stable security invoker set search_path=''
 as $$ select private.is_session_authorized_for_app() and private.has_app_permission('CHAT','MANAGE'); $$;
