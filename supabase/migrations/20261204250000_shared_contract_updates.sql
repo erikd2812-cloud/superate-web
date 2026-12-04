@@ -345,7 +345,7 @@ begin
 end $$;
 
 create or replace function public.community_set_message_flags(p_message_id bigint,p_pinned boolean,p_announcement boolean)
-returns void language plpgsql security invoker set search_path=''
+returns void language plpgsql security definer set search_path=''
 as $$
 declare v_current_announcement boolean;
 begin
