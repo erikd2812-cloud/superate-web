@@ -92,28 +92,19 @@ grant select,insert on public.community_message_requests to authenticated;
 
 
 -- Android role and session tables: reads are scoped; writes stay behind SECURITY DEFINER RPCs.
+-- Do not add permissive FOR ALL policies here: they OR with SELECT policies and would expose every user's device sessions or permission overrides.
 alter table public.admin_role_permissions enable row level security;
 drop policy if exists admin_role_permissions_select_authenticated on public.admin_role_permissions;
 create policy admin_role_permissions_select_authenticated
 on public.admin_role_permissions for select to authenticated
 using (auth.uid() is not null);
 drop policy if exists app_require_active_device_session on public.admin_role_permissions;
-create policy app_require_active_device_session
-on public.admin_role_permissions for all to authenticated
-using (private.has_active_device_session())
-with check (private.has_active_device_session());
-
 alter table public.admin_permission_overrides enable row level security;
 drop policy if exists admin_permission_overrides_select_own_or_admin on public.admin_permission_overrides;
 create policy admin_permission_overrides_select_own_or_admin
 on public.admin_permission_overrides for select to authenticated
 using (user_id=auth.uid() or private.has_app_permission('USERS','MANAGE'));
 drop policy if exists app_require_active_device_session on public.admin_permission_overrides;
-create policy app_require_active_device_session
-on public.admin_permission_overrides for all to authenticated
-using (private.has_active_device_session())
-with check (private.has_active_device_session());
-
 alter table public.app_device_sessions enable row level security;
 drop policy if exists app_device_sessions_select_own_or_admin on public.app_device_sessions;
 create policy app_device_sessions_select_own_or_admin
@@ -123,9 +114,4 @@ using (
   or private.has_app_permission('SESSIONS','VIEW')
 );
 drop policy if exists app_require_active_device_session on public.app_device_sessions;
-create policy app_require_active_device_session
-on public.app_device_sessions for all to authenticated
-using (private.has_active_device_session())
-with check (private.has_active_device_session());
-
 grant select on public.admin_role_permissions,public.admin_permission_overrides,public.app_device_sessions to authenticated;
