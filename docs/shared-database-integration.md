@@ -84,3 +84,30 @@ Durante la revisión estática de las políticas compartidas se corrigieron tres
 - La migración inicial asigna explícitamente el rol `PRIMARY_ADMIN` a la cuenta administradora aprobada existente antes de crear el índice único y las funciones que dependen de ese rol. Sin esa asignación, las funciones de permisos administrativos habrían denegado el acceso.
 
 Estas correcciones están únicamente en la rama de integración; no han sido aplicadas a Supabase oficial. La validación final de SQL en una base aislada y las pruebas de comportamiento siguen pendientes.
+
+
+## Etapa 1: cierre dividido en dos subetapas
+
+### 1A. Integración de contratos y conservación de funciones
+
+Implementación preparada en las ramas de integración:
+- Android consulta los contratos compartidos de Web para usuarios, perfiles, especialidades, solicitudes, acreditaciones y chat.
+- Las capacidades exclusivas de Android se conservan mediante extensiones backend aditivas.
+- Las 43 llamadas RPC revisadas del cliente Android tienen correspondencia en el esquema oficial existente o en las migraciones preparadas.
+- Se conserva el catálogo de 519 insignias y su manifiesto verificado.
+- No se fusiona el PR ni se despliegan cambios productivos en esta subetapa.
+
+Estado: implementación terminada; validación final en la subetapa 1B.
+
+### 1B. Endurecimiento y validación técnica
+
+Para cerrar la Etapa 1 deben quedar satisfactorios:
+- Reproducción local de todas las migraciones desde una base vacía.
+- Chequeo Deno de las Edge Functions.
+- Lint, typecheck y build de Supérate Web en esta rama.
+- CI Android de la última revisión de código.
+- Revisión de RLS, permisos, firmas, configuración de variantes y ausencia de dependencias de DEV en producción.
+
+Estado: en ejecución. No se pasa a la Etapa 2 hasta que todas estas comprobaciones estén cerradas.
+
+**Límite de seguridad:** esta rama Web no se fusionará íntegramente con producción. En la consolidación se trasladarán solo las migraciones, funciones backend y cambios mínimos de contrato necesarios; se preservará la interfaz y el comportamiento actual de Web.
