@@ -43,6 +43,7 @@ export default async function CompletedSpecialtiesPage() {
     .select("id, submitted_at, reviewed_at, reviewed_by, review_note, specialty_id", { count: "exact" })
     .eq("user_id", authData.claims.sub)
     .eq("status", "approved")
+    .is("revoked_at", null)
     .order("reviewed_at", { ascending: false, nullsFirst: false })
     .order("submitted_at", { ascending: false });
 
