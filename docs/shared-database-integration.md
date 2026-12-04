@@ -58,6 +58,9 @@ Este trabajo se desarrolla en una rama separada. No se aplican migraciones, camb
 - `profile_photo_assets` conserva su contrato Web y añade un campo SHA-256 nullable para que las cargas Android puedan verificar integridad sin invalidar filas existentes.
 - Las consultas Web que determinan solicitudes/acreditaciones activas excluyen filas con `revoked_at` informado. La acreditación activa sigue siendo una solicitud aprobada no revocada.
 - Las funciones de manifiesto y autorización offline usan pares de claves cuya parte pública coincide exactamente con la fijada en Android.
+- La auditoría estática de contratos cubre las 43 llamadas RPC del cliente Android: todas corresponden a funciones ya existentes en el backend oficial o definidas por las migraciones preparadas.
+- Los seis endpoints Edge Function llamados directamente por Android existen en la rama; el despacho push se ejecuta mediante el backend y también está preparado.
+- El índice único de solicitudes activas se ajusta para permitir una nueva solicitud cuando una acreditación anterior fue revocada, sin permitir duplicados pendientes o activos.
 
 ### Configuración pendiente para el despliegue autorizado
 
