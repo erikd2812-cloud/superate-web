@@ -1,5 +1,21 @@
 -- Registration review notes: visible reason remains on user_access; private notes stay in private schema.
 
+-- Private registration review notes are kept outside user_access and never exposed to clients.
+create table if not exists private.admin_registration_notes (
+  id bigint generated always as identity primary key,
+  audit_event_id bigint not null references private.admin_audit_log(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  private_note text not null check (char_length(trim(private_note)) between 1 and 1000),
+  created_by uuid not null references auth.users(id) on delete restrict,
+  created_at timestamptz not null default now()
+);
+create index if not exists admin_registration_notes_user_created_idx
+  on private.admin_registration_notes(user_id,created_at desc);
+create index if not exists admin_registration_notes_audit_event_idx
+  on private.admin_registration_notes(audit_event_id);
+alter table private.admin_registration_notes enable row level security;
+revoke all on table private.admin_registration_notes from public,anon,authenticated;
+
 create or replace function private.review_user_access_v2(
   p_user_id uuid,p_status text,p_review_note text,p_private_note text
 ) returns void
