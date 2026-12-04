@@ -11,7 +11,7 @@ type AccessRequest = {
   display_name: string | null;
   public_name: string | null;
   username: string | null;
-  status: "pending" | "approved" | "rejected";
+  status: "pending" | "approved" | "rejected" | "suspended" | "blocked";
   created_at: string;
 };
 type Completion = { user_id: string };
@@ -35,7 +35,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
   const users = (data ?? []) as AccessRequest[];
   const userIds = users.map((user) => user.user_id);
   const { data: completionsData } = userIds.length
-    ? await supabase.from("specialty_requests").select("user_id").in("user_id", userIds).eq("status", "approved")
+    ? await supabase.from("specialty_requests").select("user_id").in("user_id", userIds).eq("status", "approved").is("revoked_at", null)
     : { data: [] as Completion[] };
   const completionCounts = new Map<string, number>();
   for (const completion of (completionsData ?? []) as Completion[]) {
@@ -59,7 +59,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
             {users.map((user) => (
               <Link className="specialty-card admin-user-card" href={`/admin/usuarios/${user.user_id}`} key={user.user_id}>
                 <ProfilePhoto src={profilePhotos.get(user.user_id)?.url ?? null} objectKey={profilePhotos.get(user.user_id)?.objectKey ?? null} size={64} />
-                <span className="specialty-level">{user.status === "pending" ? "Pendiente de aprobación" : user.status === "approved" ? "Cuenta aprobada" : "Acceso rechazado"}</span>
+                <span className="specialty-level">{user.status === "pending" ? "Pendiente de aprobación" : user.status === "approved" ? "Cuenta aprobada" : user.status === "suspended" ? "Cuenta suspendida" : user.status === "blocked" ? "Cuenta bloqueada" : "Acceso rechazado"}</span>
                 <h2>{user.username ? `@${user.username}` : "Usuario sin username"}</h2>
                 <p><strong>Nombre real:</strong> {user.display_name || "No disponible"}</p>
                 <p><strong>Nombre público:</strong> {user.public_name || "Sin configurar"}</p>
