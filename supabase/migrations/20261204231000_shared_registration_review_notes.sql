@@ -24,8 +24,8 @@ as $function$
 declare
   v_actor uuid:=auth.uid();
   v_status text:=lower(trim(coalesce(p_status,'')));
-  v_note text:=left(trim(coalesce(p_review_note,'')),500);
-  v_private_note text:=left(trim(coalesce(p_private_note,'')),1000);
+  v_note text:=trim(coalesce(p_review_note,''));
+  v_private_note text:=trim(coalesce(p_private_note,''));
   v_before jsonb;
   v_after jsonb;
   v_title text;
@@ -42,6 +42,12 @@ begin
   end if;
   if v_status='rejected' and char_length(v_note)<3 then
     raise exception 'El motivo visible del rechazo es obligatorio (mínimo 3 caracteres).' using errcode='22023';
+  end if;
+  if char_length(v_note)>1000 then
+    raise exception 'El motivo visible no puede superar los 1.000 caracteres.' using errcode='22023';
+  end if;
+  if char_length(v_private_note)>1000 then
+    raise exception 'La observación privada no puede superar los 1.000 caracteres.' using errcode='22023';
   end if;
 
   select jsonb_build_object('status',status,'admin_review_note',admin_review_note)
@@ -99,8 +105,10 @@ begin
      or not private.has_app_permission('REGISTRATIONS','MANAGE') then
     raise exception 'No autorizado para revisar registros.' using errcode='42501';
   end if;
-  if p_reviews is null or jsonb_typeof(p_reviews) is distinct from 'array'
-     or jsonb_array_length(p_reviews)=0 or jsonb_array_length(p_reviews)>100 then
+  if p_reviews is null or jsonb_typeof(p_reviews) is distinct from 'array' then
+    raise exception 'La selección debe ser una lista de registros.' using errcode='22023';
+  end if;
+  if jsonb_array_length(p_reviews)=0 or jsonb_array_length(p_reviews)>100 then
     raise exception 'Selecciona entre 1 y 100 registros.' using errcode='22023';
   end if;
   if exists(select 1 from jsonb_array_elements(p_reviews) as items(value)
