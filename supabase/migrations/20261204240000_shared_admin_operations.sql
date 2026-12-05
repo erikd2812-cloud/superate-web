@@ -215,7 +215,7 @@ begin
   if v_user is null or not private.is_session_authorized_for_app() then
     raise exception 'Se requiere una sesión activa y autorizada.' using errcode='42501';
   end if;
-  if p_category not in ('bug','suggestion','question','other')
+  if p_category is null or p_category not in ('bug','suggestion','question','other')
      or char_length(trim(coalesce(p_subject,''))) not between 3 and 120
      or char_length(trim(coalesce(p_body,''))) not between 10 and 3000 then
     raise exception 'Los datos del reporte no cumplen los requisitos.' using errcode='22023';
