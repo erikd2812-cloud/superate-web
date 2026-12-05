@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, integration/shared-database-full-feature-preservation]
   pull_request:
     branches: [main]
 
@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: superate-web-ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   validate:

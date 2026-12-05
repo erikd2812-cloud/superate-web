@@ -12,7 +12,7 @@ export default function HomePage() {
     <main className="shell">
       <header className="topbar">
         <Link className="brand" href="/" aria-label="Supérate, inicio">
-          <Image src="/superate-logo.svg" alt="" width={30} height={54} priority className="brand-logo" />
+          <Image src="/superate-logo.png" alt="" width={44} height={44} priority className="brand-logo" />
           <span>supérate</span>
         </Link>
         <span className="environment">PLATAFORMA WEB</span>
@@ -28,16 +28,16 @@ export default function HomePage() {
           </p>
           <div className="hero-actions">
             <Link className="primary-action" href="/login">Acceder a Supérate</Link>
-            <span className="secondary-action">Versión 0.1.0</span>
+            <span className="secondary-action">Versión 2.0.0.700</span>
           </div>
         </div>
 
         <div className="hero-logo-wrap">
           <Image
-            src="/superate-logo.svg"
-            alt="Logotipo oficial de Supérate: llamas doradas y naranjas, una cruz y formas azules"
-            width={300}
-            height={535}
+            src="/superate-logo.png"
+            alt="Logotipo de Supérate: Registro de Especialidades"
+            width={1254}
+            height={1254}
             priority
             sizes="(max-width: 720px) 210px, 270px"
             className="hero-logo"

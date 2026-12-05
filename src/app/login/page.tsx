@@ -10,7 +10,7 @@ export default function LoginPage() {
   return (
     <main className="auth-shell">
       <Link className="auth-brand" href="/">
-        <Image src="/superate-logo.svg" alt="" width={30} height={54} className="brand-logo" priority />
+        <Image src="/superate-logo.png" alt="Supérate" width={44} height={44} className="brand-logo" priority />
         <span>supérate</span>
       </Link>
       <section className="auth-card">

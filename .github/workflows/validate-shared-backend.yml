@@ -1,0 +1,57 @@
+name: Validate shared Supabase backend
+
+on:
+  push:
+    branches:
+      - integration/shared-database-full-feature-preservation
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/functions/**"
+      - "supabase/config.toml"
+      - ".github/workflows/validate-shared-backend.yml"
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/functions/**"
+      - "supabase/config.toml"
+      - ".github/workflows/validate-shared-backend.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shared-backend-validation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-migrations:
+    name: Apply and lint migrations on isolated local Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check shared Edge Functions
+        run: deno check --node-modules-dir=auto supabase/functions/*/index.ts
+
+      - name: Start isolated local Supabase
+        run: supabase start -x studio,edge-runtime,logflare,vector,inbucket,imgproxy
+
+      - name: Validate all migrations and database definitions
+        run: supabase db lint --local --level warning
+
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup

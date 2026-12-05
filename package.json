@@ -1,27 +1,40 @@
 {
   "name": "superate-web",
-  "version": "0.1.0",
+  "version": "2.0.0.700",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "dev:vinext": "vite dev --port 3001",
+    "build:vinext": "vite build",
+    "start:vinext": "vite preview",
+    "deploy:vinext": "vinext-cloudflare deploy"
   },
   "dependencies": {
     "@supabase/ssr": "0.7.0",
     "@supabase/supabase-js": "2.86.0",
+    "@vinext/cloudflare": "^1.4.0",
     "next": "16.4.6",
-    "react": "19.2.9",
-    "react-dom": "19.2.9"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-server-dom-webpack": "^19.3.1",
+    "vinext": "^1.4.6"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.0-rc.5",
     "@types/node": "22.19.0",
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-rsc": "^0.5.39",
+    "cf": "^1.0.0-rc.6",
     "eslint": "9.39.1",
     "eslint-config-next": "16.4.6",
-    "typescript": "5.9.3"
-  }
+    "typescript": "5.9.3",
+    "vite": "^8.3.0"
+  },
+  "type": "module"
 }

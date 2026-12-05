@@ -1,0 +1,51 @@
+name: Initialize vinext for Cloudflare
+
+on:
+  push:
+    branches: [cloudflare-migration]
+    paths:
+      - ".github/workflows/cloudflare-vinext-init.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: superate-web-vinext-init
+  cancel-in-progress: false
+
+jobs:
+  initialize-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout isolated migration branch
+        uses: actions/checkout@v4
+        with:
+          ref: cloudflare-migration
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install current project dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Initialize vinext for Cloudflare
+        run: npx --yes vinext init --platform=cloudflare --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender
+
+      - name: Build with vinext
+        run: npm run build:vinext
+
+      - name: Commit generated migration files
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Initialize vinext Cloudflare migration"
+            git push origin HEAD:cloudflare-migration
+          else
+            echo "No generated changes to commit."
+          fi

@@ -1,9 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "@/app/actions/auth";
 import { submitSpecialtyRequest } from "@/app/actions/specialty-requests";
+import { getProfilePhoto } from "@/lib/profile-photos";
+import { ProfilePhoto } from "@/components/profile-photo";
 
 export const metadata = {
   title: "Mi espacio",
@@ -22,7 +22,8 @@ type Specialty = {
   id: number;
   name: string;
   prerequisite_name: string | null;
-  specialty_categories: { name: string }[];
+  category_id: number | null;
+  badge_path: string | null;
   specialty_levels: { code: string }[];
   request_status?: "pending" | "approved";
 };
@@ -39,11 +40,11 @@ export default async function AppHomePage({
     redirect("/login");
   }
 
-  const email =
-    typeof authData.claims.email === "string"
-      ? authData.claims.email.toLowerCase()
-      : "";
-  const isAdmin = email === "edavid021129@gmail.com";
+  const { data: accessData } = await supabase.from("user_access").select("status,admin_role").eq("user_id", authData.claims.sub).maybeSingle();
+  if (accessData?.status !== "approved") redirect("/pending");
+  const profilePhoto = await getProfilePhoto(supabase, authData.claims.sub);
+
+  const isAdmin = accessData?.admin_role === "PRIMARY_ADMIN";
   const { data: userData } = await supabase.auth.getUser();
   const metadata = userData.user?.user_metadata ?? {};
   const accountName =
@@ -61,13 +62,13 @@ export default async function AppHomePage({
   const [categoriesResult, levelsResult, userRequestsResult] = await Promise.all([
     supabase.from("specialty_categories").select("id, name").order("sort_order"),
     supabase.from("specialty_levels").select("id, code").order("sort_order"),
-    supabase.from("specialty_requests").select("specialty_id, status").eq("user_id", authData.claims.sub).in("status", ["pending", "approved"]),
+    supabase.from("specialty_requests").select("specialty_id, status").eq("user_id", authData.claims.sub).in("status", ["pending", "approved"]).is("revoked_at", null),
   ]);
 
   let specialtiesQuery = supabase
     .from("specialties")
     .select(
-      "id, name, prerequisite_name, specialty_categories(name), specialty_levels(code)",
+      "id, name, prerequisite_name, category_id, badge_path, specialty_levels(code)",
     )
     .order("name")
     .limit(1000);
@@ -83,6 +84,9 @@ export default async function AppHomePage({
   const specialtiesResult = await specialtiesQuery;
   const categories = (categoriesResult.data ?? []) as Category[];
   const levels = (levelsResult.data ?? []) as Level[];
+  const categoryNames = new Map(
+    categories.map((category) => [String(category.id), category.name]),
+  );
   const requestedSpecialties = new Map(
     (userRequestsResult.data ?? []).map((request) => [request.specialty_id, request.status as "pending" | "approved"]),
   );
@@ -93,36 +97,13 @@ export default async function AppHomePage({
 
   return (
     <main className="shell">
-      <header className="topbar">
-        <Link className="brand" href="/">
-          <Image
-            src="/superate-logo.svg"
-            alt=""
-            width={30}
-            height={54}
-            className="brand-logo"
-            priority
-          />
-          <span>supérate</span>
-        </Link>
-        <nav aria-label="Navegación principal">
-          <Link className="catalog-reset" href="/app/solicitudes">Mis solicitudes</Link>
-          {isAdmin ? (
-            <Link className="catalog-reset" href="/admin/solicitudes">Administración</Link>
-          ) : null}
-        </nav>
-        <form action={signOut}>
-          <button className="logout-button" type="submit">
-            Cerrar sesión
-          </button>
-        </form>
-      </header>
 
       <section className="workspace catalog-workspace">
         <p className="eyebrow">
           <span className="status-dot" /> SESIÓN AUTENTICADA
         </p>
         <h1>Tu espacio<br /><span>Supérate.</span></h1>
+        <div style={{ display: "flex", alignItems: "center", gap: 14, margin: "18px 0" }}><Link href="/app/cuenta" aria-label="Abrir Mi cuenta" title="Abrir Mi cuenta" style={{ display: "inline-flex", borderRadius: "50%", cursor: "pointer" }}><ProfilePhoto src={profilePhoto.url} objectKey={profilePhoto.objectKey} size={54} /></Link><span style={{ color: "#b0b6b2", fontSize: 13 }}>Tu perfil personal</span></div>
         <p className="intro">
           Has iniciado sesión como {accountName}. Explora el catálogo de especialidades
           y encuentra lo que quieres aprender.
@@ -132,7 +113,7 @@ export default async function AppHomePage({
           <div className={`request-feedback ${requestStatus === "submitted" ? "request-success" : "request-error"}`} role="status">
             {requestStatus === "submitted" ? "Solicitud enviada. Quedará pendiente de revisión." : null}
             {requestStatus === "completed" ? "Especialidad marcada como completada y acreditada automáticamente." : null}
-            {requestStatus === "prerequisite" ? "No puedes solicitar esta especialidad: primero debes tener acreditados todos sus requisitos previos." : null}
+            {requestStatus === "prerequisite" ? "No puedes solicitar esta especialidad: primero debes tener acreditado su requisito previo." : null}
             {requestStatus === "duplicate" ? "Ya existe una solicitud pendiente o una acreditación para esta especialidad." : null}
             {requestStatus === "invalid" ? "La especialidad seleccionada no es válida." : null}
             {requestStatus === "error" ? "No se pudo enviar la solicitud. Inténtalo de nuevo." : null}
@@ -200,26 +181,50 @@ export default async function AppHomePage({
             </div>
           ) : (
             <div className="specialty-grid">
-              {specialties.map((specialty) => (
-                <article className="specialty-card" key={specialty.id}>
-                  <div className="specialty-card-top">
-                    <span className="specialty-level">
-                      Nivel {specialty.specialty_levels?.[0]?.code ?? "—"}
-                    </span>
-                  </div>
-                  <h3>{specialty.name}</h3>
-                  <p>{specialty.specialty_categories?.[0]?.name ?? "Sin categoría"}</p>
-                  {specialty.prerequisite_name ? (
-                    <p className="specialty-prerequisite">
-                      Requisito previo: {specialty.prerequisite_name}
-                    </p>
-                  ) : null}
-                  <form action={submitSpecialtyRequest}>
-                    <input type="hidden" name="specialty_id" value={specialty.id} />
-                    <button className="specialty-request-button" type="submit" disabled={Boolean(specialty.request_status)}>{specialty.request_status === "approved" ? "Especialidad acreditada" : specialty.request_status === "pending" ? "Solicitud pendiente" : isAdmin ? "Marcar como completada" : "Solicitar especialidad"}</button>
-                  </form>
-                </article>
-              ))}
+              {specialties.map((specialty) => {
+                const categoryName =
+                  categoryNames.get(String(specialty.category_id)) ?? "Categoría no asociada";
+                const badgePath = specialty.badge_path?.replace(/^\/+/, "").trim();
+                const badgeUrl = badgePath
+                  ? supabase.storage.from("specialty-badges").getPublicUrl(badgePath).data.publicUrl
+                  : null;
+
+                return (
+                  <article className="specialty-card" key={specialty.id}>
+                    <div className="specialty-card-top">
+                      <div className="specialty-badge">
+                        {badgeUrl ? (
+                          <img
+                            src={badgeUrl}
+                            alt={`Insignia de ${specialty.name}`}
+                            width={76}
+                            height={76}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                          />
+                        ) : (
+                          <span aria-label="Insignia pendiente">✦</span>
+                        )}
+                      </div>
+                      <span className="specialty-level">
+                        Nivel {specialty.specialty_levels?.[0]?.code ?? "—"}
+                      </span>
+                    </div>
+                    <h3>{specialty.name}</h3>
+                    <p>{categoryName}</p>
+                    {specialty.prerequisite_name ? (
+                      <p className="specialty-prerequisite">
+                        Requisito previo: {specialty.prerequisite_name}
+                      </p>
+                    ) : null}
+                    <form action={submitSpecialtyRequest}>
+                      <input type="hidden" name="specialty_id" value={specialty.id} />
+                      <button className="specialty-request-button" type="submit" disabled={Boolean(specialty.request_status)}>{specialty.request_status === "approved" ? "Especialidad acreditada" : specialty.request_status === "pending" ? "Solicitud pendiente" : isAdmin ? "Marcar como completada" : "Solicitar especialidad"}</button>
+                    </form>
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>

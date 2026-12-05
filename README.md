@@ -7,7 +7,7 @@ Versión web independiente de la plataforma Supérate.
 - **Frontend:** Next.js App Router + TypeScript.
 - **Backend y datos:** proyecto Supabase exclusivo de Supérate Web.
 - **Autenticación:** Supabase Auth con sesiones SSR basadas en cookies.
-- **Archivos:** Supabase Storage (se configurará cuando se definan sus políticas).
+- **Archivos:** Supabase Storage, bucket público `specialty-badges` para mostrar insignias oficiales. La carga de archivos no está habilitada para clientes públicos.
 - **Código fuente:** este repositorio de GitHub.
 
 Esta aplicación no depende de Floot ni comparte su infraestructura. Los proyectos anteriores permanecen separados e intactos.
@@ -52,4 +52,4 @@ Esta aplicación no depende de Floot ni comparte su infraestructura. Los proyect
 
 **Fase 0 — Fundamentos:** estructura inicial de Next.js, clientes Supabase para navegador/servidor, renovación de sesión y página de inicio provisional.
 
-El esquema de base de datos, los roles, las políticas RLS, los flujos de autenticación y los módulos funcionales se diseñarán y verificarán antes de habilitar operaciones reales.
+El catálogo conserva sus tablas y relaciones existentes. La migración `supabase/migrations/20261127000000_add_specialty_codes_and_badge_storage.sql` añade el código oficial único, permite que el nivel legado quede vacío y prepara el bucket de insignias. La ruta `/especialidades` ya consulta el catálogo por código y permanece en estado de preparación hasta importar el catálogo maestro.
