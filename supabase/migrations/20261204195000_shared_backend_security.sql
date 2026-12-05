@@ -248,7 +248,12 @@ begin
   on conflict(session_id) do update set
     user_id=excluded.user_id,device_id=excluded.device_id,auth_session_id=excluded.auth_session_id,
     device_label=excluded.device_label,last_seen_at=now(),revoked_at=null,
-    authorization_version=excluded.authorization_version;
+    authorization_version=excluded.authorization_version
+  where public.app_device_sessions.user_id=excluded.user_id;
+
+  if not found then
+    raise exception 'El identificador de sesión ya está en uso.' using errcode='23505';
+  end if;
 
   return query select p_session_id,v_version;
 end;
@@ -379,7 +384,7 @@ set search_path = ''
 as $function$
 declare v_before jsonb; v_after jsonb;
 begin
-  if auth.uid() is null or not private.is_primary_admin() then
+  if auth.uid() is null or not private.is_session_authorized_for_app() or not private.is_primary_admin() then
     raise exception 'No autorizado para asignar roles.' using errcode='42501';
   end if;
   if p_user_id is null or p_user_id=auth.uid()
@@ -403,7 +408,7 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if auth.uid() is null or not private.is_primary_admin() then
+  if auth.uid() is null or not private.is_session_authorized_for_app() or not private.is_primary_admin() then
     raise exception 'No autorizado para modificar permisos.' using errcode='42501';
   end if;
   if p_area not in ('USERS','REGISTRATIONS','SPECIALTIES','ACCREDITATIONS','CHAT','COMMUNICATIONS','NOTIFICATIONS','SESSIONS','REPORTS','RESOURCES','AUDIT','FEEDBACK')
@@ -428,7 +433,7 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if auth.uid() is null or not private.is_primary_admin() then
+  if auth.uid() is null or not private.is_session_authorized_for_app() or not private.is_primary_admin() then
     raise exception 'No autorizado para modificar permisos.' using errcode='42501';
   end if;
   delete from public.admin_permission_overrides where user_id=p_user_id and area=p_area;
@@ -449,7 +454,7 @@ set search_path = ''
 as $function$
 declare v_result jsonb;
 begin
-  if auth.uid() is null or not private.is_primary_admin() then
+  if auth.uid() is null or not private.is_session_authorized_for_app() or not private.is_primary_admin() then
     raise exception 'No autorizado para consultar grupos.' using errcode='42501';
   end if;
   select coalesce(jsonb_agg(jsonb_build_object(
@@ -469,7 +474,7 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if auth.uid() is null or not private.is_primary_admin() then
+  if auth.uid() is null or not private.is_session_authorized_for_app() or not private.is_primary_admin() then
     raise exception 'No autorizado para asignar grupos.' using errcode='42501';
   end if;
   if not exists(select 1 from public.user_access where user_id=p_user_id and status='approved')
@@ -485,16 +490,19 @@ end;
 $function$;
 
 -- Registration managers may read pending access rows to review account requests.
+drop policy if exists "Users and admin can read access records" on public.user_access;
 drop policy if exists user_access_select_admin_roles on public.user_access;
 create policy user_access_select_admin_roles on public.user_access
   for select to authenticated
   using (user_id=auth.uid() or private.has_app_permission('USERS','VIEW') or private.has_app_permission('REGISTRATIONS','MANAGE'));
 
+drop policy if exists "Users and admin can read specialty requests" on public.specialty_requests;
 drop policy if exists specialty_requests_select_admin_roles on public.specialty_requests;
 create policy specialty_requests_select_admin_roles on public.specialty_requests
   for select to authenticated
   using (user_id=auth.uid() or private.has_app_permission('ACCREDITATIONS','VIEW'));
 
+drop policy if exists "Users and admin can read current profile photo assets" on public.profile_photo_assets;
 drop policy if exists profile_photo_assets_select_approved on public.profile_photo_assets;
 create policy profile_photo_assets_select_approved on public.profile_photo_assets
   for select to authenticated
@@ -503,6 +511,20 @@ create policy profile_photo_assets_select_approved on public.profile_photo_asset
     or private.has_app_permission('USERS','VIEW')
     or exists(select 1 from public.user_access ua where ua.user_id=auth.uid() and ua.status='approved')
   );
+
+
+-- Remove PostgreSQL's default PUBLIC execution from privileged RPCs.
+revoke all on function public.register_device_session(uuid,uuid,text,uuid) from public,anon;
+revoke all on function public.list_device_sessions() from public,anon;
+revoke all on function public.touch_device_session(uuid) from public,anon;
+revoke all on function public.revoke_device_session(uuid) from public,anon;
+revoke all on function public.refresh_expired_own_suspension() from public,anon;
+revoke all on function public.admin_revoke_device_session(uuid,text) from public,anon;
+revoke all on function public.assign_admin_role(uuid,text) from public,anon;
+revoke all on function public.set_admin_permission_override(uuid,text,text,text) from public,anon;
+revoke all on function public.clear_admin_permission_override(uuid,text) from public,anon;
+revoke all on function public.list_admin_permission_groups() from public,anon;
+revoke all on function public.assign_admin_permission_group(uuid,uuid) from public,anon;
 
 revoke all on function private.is_session_authorized_for_app() from public,anon,authenticated;
 revoke all on function private.has_active_device_session() from public,anon,authenticated;
@@ -516,7 +538,8 @@ grant execute on function private.has_active_device_session() to authenticated;
 grant execute on function private.has_readable_device_session() to authenticated;
 grant execute on function private.has_app_permission(text,text) to authenticated;
 grant execute on function private.is_primary_admin() to authenticated;
-grant execute on function private.write_admin_audit_event(uuid,uuid,text,jsonb,jsonb,text) to authenticated;
+-- Audit writes are internal-only; callers must reach them through authorized SECURITY DEFINER workflows.
+revoke all on function private.write_admin_audit_event(uuid,uuid,text,jsonb,jsonb,text) from public,anon,authenticated;
 grant execute on function public.has_app_permission(text,text) to authenticated;
 grant execute on function public.get_my_admin_permission_level(text) to authenticated;
 grant execute on function public.register_device_session(uuid,uuid,text,uuid) to authenticated;
