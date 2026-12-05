@@ -1,0 +1,97 @@
+name: Supérate Web production deployment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: superate-web-production
+  cancel-in-progress: false
+
+jobs:
+  deploy-production:
+    if: github.ref == 'refs/heads/feature/usernames'
+    runs-on: ubuntu-latest
+    env:
+      CF_SEND_TELEMETRY: "false"
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: Checkout selected release branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify public Supabase build variables
+        run: |
+          test -n "$NEXT_PUBLIC_SUPABASE_URL" || { echo "Missing repository variable NEXT_PUBLIC_SUPABASE_URL"; exit 1; }
+          test -n "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" || { echo "Missing repository variable NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"; exit 1; }
+
+      - name: TypeScript validation
+        run: npm run typecheck
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Smoke-test Cloudflare runtime before publishing
+        run: |
+          cat > .dev.vars <<EOF
+          NEXT_PUBLIC_SUPABASE_URL="$NEXT_PUBLIC_SUPABASE_URL"
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+          EOF
+
+          npm run dev:vinext -- --host 127.0.0.1 > /tmp/vinext-runtime.log 2>&1 &
+          echo $! > /tmp/vinext-runtime.pid
+
+          ready=0
+          for attempt in $(seq 1 60); do
+            status=$(curl --silent --output /tmp/login.html --write-out "%{http_code}" http://127.0.0.1:3001/login || true)
+            if [ "$status" = "200" ]; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+
+          if [ "$ready" != "1" ]; then
+            echo "Login route did not become ready."
+            cat /tmp/vinext-runtime.log
+            exit 1
+          fi
+
+          callback_status=$(curl --silent --output /dev/null --write-out "%{http_code}" --max-time 15 http://127.0.0.1:3001/auth/callback)
+          test "$callback_status" = "307" || { echo "Expected /auth/callback=307, got $callback_status"; cat /tmp/vinext-runtime.log; exit 1; }
+
+          for path in /app /app/solicitudes /admin/solicitudes; do
+            status=$(curl --silent --output /dev/null --write-out "%{http_code}" --max-time 15 "http://127.0.0.1:3001$path")
+            test "$status" = "307" || { echo "Expected anonymous $path=307, got $status"; cat /tmp/vinext-runtime.log; exit 1; }
+          done
+
+          kill "$(cat /tmp/vinext-runtime.pid)" || true
+          echo "Cloudflare runtime smoke tests passed."
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+
+      - name: Build Cloudflare Worker
+        run: npx cf build
+
+      - name: Validate production package without publishing
+        run: npx cf deploy --prebuilt --mode production --dry-run --tag 1.0.32 --message "Supérate Web 1.0.32"
+
+      - name: Deploy version 1.0.32 to production
+        run: npx cf deploy --prebuilt --mode production --tag 1.0.32 --message "Supérate Web 1.0.32"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+      - name: Verify production homepage
+        run: curl --fail --silent --show-error --retry 10 --retry-delay 5 https://superate-web.edavid021129.workers.dev/ -o /dev/null
