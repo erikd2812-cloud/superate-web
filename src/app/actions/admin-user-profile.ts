@@ -62,6 +62,8 @@ export async function revokeSpecialtyAccreditation(formData: FormData) {
   if (claimsError || !actorId || actorEmail !== ADMIN_EMAIL) redirect("/app");
   const { data: actorAccess } = await supabase.from("user_access").select("admin_role,status").eq("user_id", actorId).maybeSingle();
   if (actorAccess?.admin_role !== "PRIMARY_ADMIN" || actorAccess.status !== "approved") redirect("/app");
+  const { data: requestOwner } = await supabase.from("specialty_requests").select("user_id").eq("id", requestId).maybeSingle();
+  if (!requestOwner || requestOwner.user_id !== userId) redirect("/admin/usuarios/" + userId + "?revoke_error=invalid");
   const { data: target } = await supabase.from("user_access").select("admin_role").eq("user_id", userId).maybeSingle();
   if (!target || (userId !== actorId && target.admin_role !== "USER" && target.admin_role !== null)) {
     redirect("/admin/usuarios/" + userId + "?revoke_error=forbidden");
