@@ -370,7 +370,7 @@ end $$;
 -- Keep legacy RPC entry points compatible while applying current authorization and prerequisite rules.
 create or replace function public.submit_specialty_request(p_specialty_id bigint)
 returns bigint language plpgsql security definer set search_path=''
-as $
+as $fn$
 declare
   v_user_id uuid:=auth.uid();
   v_is_admin boolean:=lower(coalesce(auth.jwt()->>'email',''))='edavid021129@gmail.com';
@@ -414,12 +414,12 @@ begin
   end if;
   return v_request_id;
 end;
-$;
+$fn$;
 
 create or replace function public.review_specialty_request(
   p_request_id bigint,p_status text,p_review_note text default null
 ) returns bigint language plpgsql security definer set search_path=''
-as $
+as $fn$
 declare
   v_admin_id uuid:=auth.uid();
   v_user_id uuid;
@@ -459,7 +459,7 @@ begin
   if v_request_id is null then raise exception 'La solicitud no existe o ya fue revisada.' using errcode='P0002'; end if;
   return v_request_id;
 end;
-$;
+$fn$;
 
 revoke all on function public.submit_specialty_request(bigint) from public,anon;
 revoke all on function public.review_specialty_request(bigint,text,text) from public,anon;
