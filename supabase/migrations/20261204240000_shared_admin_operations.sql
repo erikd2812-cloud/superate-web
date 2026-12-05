@@ -1,3 +1,38 @@
+-- Accreditation revocation is historical; it does not erase the original approval.
+alter table public.specialty_requests
+  add column if not exists revoked_at timestamptz,
+  add column if not exists revoked_by uuid,
+  add column if not exists revocation_reason text;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conrelid='public.specialty_requests'::regclass and conname='specialty_requests_revoked_by_fkey') then
+    alter table public.specialty_requests add constraint specialty_requests_revoked_by_fkey
+      foreign key (revoked_by) references auth.users(id) on delete set null;
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid='public.specialty_requests'::regclass and conname='specialty_requests_revocation_state_check') then
+    alter table public.specialty_requests add constraint specialty_requests_revocation_state_check
+      check (
+        (revoked_at is null and revoked_by is null and revocation_reason is null)
+        or (status='approved' and revoked_at is not null and revoked_by is not null
+            and char_length(trim(coalesce(revocation_reason,''))) between 3 and 500)
+      );
+  end if;
+end $$;
+
+-- Revoked approvals no longer block a new request; pending and active approvals remain unique.
+drop index if exists public.specialty_requests_one_active_per_user_specialty;
+create unique index specialty_requests_one_active_per_user_specialty
+  on public.specialty_requests(user_id,specialty_id)
+  where status='pending' or (status='approved' and revoked_at is null);
+create index if not exists specialty_requests_revoked_by_idx
+  on public.specialty_requests(revoked_by) where revoked_by is not null;
+
+-- Keep the accepted feedback categories and the table constraint aligned.
+alter table public.admin_feedback drop constraint if exists admin_feedback_category_check;
+alter table public.admin_feedback add constraint admin_feedback_category_check
+  check (category = any (array['bug','suggestion','question','other']::text[]));
+
 -- Privileged admin RPCs use SECURITY DEFINER only after validating the caller's session and module permission.
 create or replace function public.admin_list_specialty_requests(p_limit integer default 100)
 returns jsonb language plpgsql stable security definer set search_path=''
@@ -13,7 +48,7 @@ begin
     select r.id request_id,r.user_id,coalesce(u.username,'') username,
       coalesce(nullif(u.public_name,''),u.username,'') display_name,
       r.specialty_id,s.name specialty_name,coalesce(c.name,'') category_name,
-      r.status,r.submitted_at,r.reviewed_at,r.review_note
+      r.status,r.submitted_at,r.reviewed_at,r.review_note,r.revoked_at,r.revocation_reason
     from public.specialty_requests r
     join public.user_access u on u.user_id=r.user_id
     join public.specialties s on s.id=r.specialty_id
@@ -96,13 +131,17 @@ begin
      or not private.has_app_permission('FEEDBACK','MANAGE') then
     raise exception 'No autorizado para actualizar reportes.' using errcode='42501';
   end if;
-  if p_status not in ('open','in_progress','resolved','closed') then
+  if p_status is null or p_status not in ('open','in_progress','resolved','closed') then
     raise exception 'Estado de reporte no válido.' using errcode='22023';
+  end if;
+  if p_feedback_id is null then raise exception 'Reporte no válido.' using errcode='22023'; end if;
+  if char_length(coalesce(p_admin_note,'')) > 1000 then
+    raise exception 'La nota administrativa no puede superar 1000 caracteres.' using errcode='22023';
   end if;
   select user_id,to_jsonb(f) into v_user,v_before from public.admin_feedback f
     where id=p_feedback_id for update;
   if not found then raise exception 'Reporte no encontrado.' using errcode='P0002'; end if;
-  update public.admin_feedback set status=p_status,admin_note=left(nullif(trim(coalesce(p_admin_note,'')),''),1000),
+  update public.admin_feedback set status=p_status,admin_note=nullif(trim(coalesce(p_admin_note,'')),'') ,
     assigned_to=case when p_status='in_progress' then v_actor else assigned_to end,
     resolved_at=case when p_status in ('resolved','closed') then coalesce(resolved_at,now()) else null end,
     updated_at=now() where id=p_feedback_id;
@@ -311,6 +350,106 @@ begin
   ) into v_result;
   return v_result;
 end $$;
+
+
+-- Keep legacy RPC entry points compatible while applying current authorization and prerequisite rules.
+create or replace function public.submit_specialty_request(p_specialty_id bigint)
+returns bigint language plpgsql security definer set search_path=''
+as $
+declare
+  v_user_id uuid:=auth.uid();
+  v_is_admin boolean:=lower(coalesce(auth.jwt()->>'email',''))='edavid021129@gmail.com';
+  v_request_id bigint;
+begin
+  if v_user_id is null or not private.is_session_authorized_for_app() then
+    raise exception 'Debes iniciar sesión con una cuenta autorizada.' using errcode='42501';
+  end if;
+  if not exists (select 1 from public.user_access ua where ua.user_id=v_user_id and ua.status='approved') then
+    raise exception 'Tu cuenta todavía no está aprobada.' using errcode='42501';
+  end if;
+  if p_specialty_id is null or not exists (select 1 from public.specialties s where s.id=p_specialty_id) then
+    raise exception 'La especialidad seleccionada no existe.' using errcode='22023';
+  end if;
+  if exists (
+    select 1 from public.specialty_requests sr
+    where sr.user_id=v_user_id and sr.specialty_id=p_specialty_id
+      and (sr.status='pending' or (sr.status='approved' and sr.revoked_at is null))
+  ) then
+    raise exception 'Ya existe una solicitud pendiente o una acreditación activa para esta especialidad.' using errcode='23505';
+  end if;
+  if exists (
+    select 1 from public.specialty_prerequisites required
+    where required.specialty_id=p_specialty_id
+      and not exists (
+        select 1 from public.specialty_requests completed
+        where completed.user_id=v_user_id
+          and completed.specialty_id=required.prerequisite_specialty_id
+          and completed.status='approved' and completed.revoked_at is null
+      )
+  ) then
+    raise exception 'No puedes solicitar esta especialidad: primero debes tener acreditados todos sus requisitos previos.' using errcode='23514';
+  end if;
+  if v_is_admin then
+    insert into public.specialty_requests(user_id,specialty_id,status,reviewed_at,reviewed_by,review_note)
+    values(v_user_id,p_specialty_id,'approved',now(),null,'Acreditación automática de la cuenta administradora')
+    returning id into v_request_id;
+  else
+    insert into public.specialty_requests(user_id,specialty_id)
+    values(v_user_id,p_specialty_id) returning id into v_request_id;
+  end if;
+  return v_request_id;
+end;
+$;
+
+create or replace function public.review_specialty_request(
+  p_request_id bigint,p_status text,p_review_note text default null
+) returns bigint language plpgsql security definer set search_path=''
+as $
+declare
+  v_admin_id uuid:=auth.uid();
+  v_user_id uuid;
+  v_specialty_id bigint;
+  v_request_id bigint;
+begin
+  if v_admin_id is null or not private.is_session_authorized_for_app()
+     or not private.has_app_permission('ACCREDITATIONS','MANAGE') then
+    raise exception 'No autorizado para revisar solicitudes.' using errcode='42501';
+  end if;
+  if p_request_id is null or p_request_id<=0 or p_status is null
+     or p_status not in ('approved','rejected') then
+    raise exception 'Datos de revisión no válidos.' using errcode='22023';
+  end if;
+  select user_id,specialty_id into v_user_id,v_specialty_id
+  from public.specialty_requests where id=p_request_id and status='pending' for update;
+  if not found then raise exception 'La solicitud no existe o ya fue revisada.' using errcode='P0002'; end if;
+
+  if p_status='approved' and exists (
+    select 1 from public.specialty_prerequisites required
+    where required.specialty_id=v_specialty_id
+      and not exists (
+        select 1 from public.specialty_requests completed
+        where completed.user_id=v_user_id
+          and completed.specialty_id=required.prerequisite_specialty_id
+          and completed.status='approved' and completed.revoked_at is null
+      )
+  ) then
+    raise exception 'No se puede aprobar: faltan requisitos previos acreditados y vigentes.' using errcode='23514';
+  end if;
+
+  update public.specialty_requests
+  set status=p_status,reviewed_at=now(),reviewed_by=v_admin_id,
+      review_note=nullif(left(trim(coalesce(p_review_note,'')),1000),'')
+  where id=p_request_id and status='pending'
+  returning id into v_request_id;
+  if v_request_id is null then raise exception 'La solicitud no existe o ya fue revisada.' using errcode='P0002'; end if;
+  return v_request_id;
+end;
+$;
+
+revoke all on function public.submit_specialty_request(bigint) from public,anon;
+revoke all on function public.review_specialty_request(bigint,text,text) from public,anon;
+grant execute on function public.submit_specialty_request(bigint) to authenticated;
+grant execute on function public.review_specialty_request(bigint,text,text) to authenticated;
 
 revoke all on function public.submit_app_feedback(text,text,text) from public,anon;
 revoke all on function public.admin_list_specialty_requests(integer) from public,anon;
