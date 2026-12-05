@@ -11,7 +11,7 @@ create table if not exists public.app_push_tokens (
 );
 create index if not exists app_push_tokens_user_idx on public.app_push_tokens(user_id);
 alter table public.app_push_tokens enable row level security;
-revoke all on table public.app_push_tokens from anon, authenticated;
+revoke all on table public.app_push_tokens from public, anon, authenticated;
 
 create or replace function public.register_my_push_token(p_token text)
 returns boolean
@@ -44,10 +44,14 @@ begin
   insert into public.app_push_tokens(user_id,app_device_session_id,token,platform)
   values(v_user_id,v_app_session_id,p_token,'android')
   on conflict(token) do update set
-    user_id=excluded.user_id,
     app_device_session_id=excluded.app_device_session_id,
     platform='android',
-    updated_at=now();
+    updated_at=now()
+  where public.app_push_tokens.user_id=excluded.user_id;
+
+  if not found then
+    raise exception 'Este token push ya está vinculado a otra cuenta.' using errcode='23505';
+  end if;
   return true;
 end;
 $function$;
@@ -91,8 +95,8 @@ as $function$
     and ua.status='approved';
 $function$;
 
-revoke all on function public.register_my_push_token(text) from public,anon;
-revoke all on function public.unregister_my_push_token(text) from public,anon;
+revoke all on function public.register_my_push_token(text) from public,anon,authenticated;
+revoke all on function public.unregister_my_push_token(text) from public,anon,authenticated;
 revoke all on function public.get_active_push_tokens_for_notification(uuid) from public,anon,authenticated;
 grant execute on function public.register_my_push_token(text) to authenticated;
 grant execute on function public.unregister_my_push_token(text) to authenticated;
