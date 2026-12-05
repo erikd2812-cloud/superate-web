@@ -41,13 +41,13 @@ begin
   delete from public.app_push_tokens
   where user_id=v_user_id and app_device_session_id=v_app_session_id;
 
-  insert into public.app_push_tokens(user_id,app_device_session_id,token,platform)
+  insert into public.app_push_tokens as existing_token(user_id,app_device_session_id,token,platform)
   values(v_user_id,v_app_session_id,p_token,'android')
   on conflict(token) do update set
     app_device_session_id=excluded.app_device_session_id,
     platform='android',
     updated_at=now()
-  where public.app_push_tokens.user_id=excluded.user_id;
+  where existing_token.user_id=excluded.user_id;
 
   if not found then
     raise exception 'Este token push ya está vinculado a otra cuenta.' using errcode='23505';
