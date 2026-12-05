@@ -19,6 +19,7 @@ type UserRecord = {
   country_code: string | null;
   phone_number: string | null;
   status: "pending" | "approved" | "rejected" | "suspended" | "blocked";
+  admin_role: string | null;
   created_at: string;
 };
 type ApprovedSpecialty = { id: number; submitted_at: string; reviewed_at: string | null; specialty_id: number; revoked_at: string | null; revoked_by: string | null; revocation_reason: string | null };
@@ -63,9 +64,14 @@ const errorMessages: Record<string, string> = {
 
 export default async function AdminUserDetailPage({ params, searchParams }: {
   params: Promise<{ userId: string }>;
-  searchParams: Promise<{ updated?: string; error?: string; photo?: string }>;
+  searchParams: Promise<{ updated?: string; error?: string; photo?: string; revoked?: string; revoke_error?: string }>;
 }) {
   const { supabase } = await requireAdminPermission("USERS", "VIEW");
+  const { data: actorClaims } = await supabase.auth.getClaims();
+  const actorId = typeof actorClaims?.claims?.sub === "string" ? actorClaims.claims.sub : "";
+  const actorEmail = typeof actorClaims?.claims?.email === "string" ? actorClaims.claims.email.toLowerCase() : "";
+  const { data: actorAccess } = actorId ? await supabase.from("user_access").select("admin_role,status").eq("user_id", actorId).maybeSingle() : { data: null };
+  const isPrimaryAdmin = actorEmail === "edavid021129@gmail.com" && actorAccess?.admin_role === "PRIMARY_ADMIN" && actorAccess.status === "approved";
   const { data: canManageUsersData } = await supabase.rpc("has_app_permission", { p_area: "USERS", p_level: "MANAGE" });
   const canManageUsers = canManageUsersData === true;
 
@@ -166,6 +172,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: {
                       </div>
                     ) : canRevokeAccreditations ? (
                       <RevokeAccreditationForm
+                        userId={user.user_id}
                         requestId={item.id}
                         username={user.username ? `@${user.username}` : user.display_name || "Usuario"}
                         specialtyName={specialtyName}
