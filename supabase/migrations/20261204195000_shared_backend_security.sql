@@ -114,7 +114,8 @@ declare
   v_actual integer;
 begin
   if v_user_id is null or not private.is_session_authorized_for_app() then return false; end if;
-  if p_area not in ('USERS','REGISTRATIONS','SPECIALTIES','ACCREDITATIONS','CHAT','COMMUNICATIONS','NOTIFICATIONS','SESSIONS','REPORTS','RESOURCES','AUDIT','FEEDBACK')
+  if p_area is null or p_level is null
+     or p_area not in ('USERS','REGISTRATIONS','SPECIALTIES','ACCREDITATIONS','CHAT','COMMUNICATIONS','NOTIFICATIONS','SESSIONS','REPORTS','RESOURCES','AUDIT','FEEDBACK')
      or p_level not in ('VIEW','MANAGE','ADMINISTER') then return false; end if;
 
   select ua.admin_role into v_role
@@ -387,7 +388,7 @@ begin
   if auth.uid() is null or not private.is_session_authorized_for_app() or not private.is_primary_admin() then
     raise exception 'No autorizado para asignar roles.' using errcode='42501';
   end if;
-  if p_user_id is null or p_user_id=auth.uid()
+  if p_user_id is null or p_user_id=auth.uid() or p_role is null
      or p_role not in ('USER','VIEWER','MODERATOR','COMMUNICATIONS','SPECIALTY_MANAGER','OPERATIONS_ADMIN') then
     raise exception 'Rol o usuario no válido.' using errcode='22023';
   end if;
@@ -411,7 +412,8 @@ begin
   if auth.uid() is null or not private.is_session_authorized_for_app() or not private.is_primary_admin() then
     raise exception 'No autorizado para modificar permisos.' using errcode='42501';
   end if;
-  if p_area not in ('USERS','REGISTRATIONS','SPECIALTIES','ACCREDITATIONS','CHAT','COMMUNICATIONS','NOTIFICATIONS','SESSIONS','REPORTS','RESOURCES','AUDIT','FEEDBACK')
+  if p_area is null or p_mode is null or p_maximum_level is null
+     or p_area not in ('USERS','REGISTRATIONS','SPECIALTIES','ACCREDITATIONS','CHAT','COMMUNICATIONS','NOTIFICATIONS','SESSIONS','REPORTS','RESOURCES','AUDIT','FEEDBACK')
      or p_mode not in ('DENY','LIMIT')
      or p_maximum_level not in ('NONE','VIEW','MANAGE','ADMINISTER')
      or (p_mode='DENY' and p_maximum_level<>'NONE') then
