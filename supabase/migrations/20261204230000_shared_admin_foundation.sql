@@ -2,6 +2,11 @@
 alter table public.user_access
   add column if not exists admin_review_note text;
 
+-- Account lifecycle states required by the administrative suspension workflow.
+alter table public.user_access drop constraint if exists user_access_status_check;
+alter table public.user_access add constraint user_access_status_check
+  check (status in ('pending','approved','rejected','suspended','blocked'));
+
 create table if not exists private.admin_audit_log (
   id bigint generated always as identity primary key,
   actor_user_id uuid,
@@ -109,7 +114,11 @@ $function$;
 create or replace function private.review_user_access(p_user_id uuid,p_status text)
 returns void language sql security definer set search_path=''
 as $function$
-  select private.review_user_access_v2(p_user_id,p_status,null)
+  select private.review_user_access_v2(
+    p_user_id,p_status,
+    case when lower(trim(coalesce(p_status,'')))='rejected'
+      then 'Rechazado por el administrador.' else null end
+  )
 $function$;
 
 create or replace function private.review_user_access_batch(p_reviews jsonb)
@@ -119,7 +128,10 @@ declare
   v_item jsonb;
   v_count integer:=0;
 begin
-  if jsonb_typeof(p_reviews)<>'array' or jsonb_array_length(p_reviews)=0 or jsonb_array_length(p_reviews)>100 then
+  if p_reviews is null or jsonb_typeof(p_reviews) is distinct from 'array' then
+    raise exception 'La selección debe ser una lista de registros.' using errcode='22023';
+  end if;
+  if jsonb_array_length(p_reviews)=0 or jsonb_array_length(p_reviews)>100 then
     raise exception 'Selecciona entre 1 y 100 registros.' using errcode='22023';
   end if;
   if exists(select 1 from jsonb_array_elements(p_reviews) x
@@ -223,10 +235,15 @@ as $function$
 declare v_user uuid:=auth.uid(); v_old_until timestamptz;
 begin
   if v_user is null then raise exception 'Sesión no válida.' using errcode='28000'; end if;
+  select suspended_until into v_old_until
+  from public.user_access
+  where user_id=v_user and status='suspended'
+    and suspended_until is not null and suspended_until<=now()
+  for update;
+  if not found then return false; end if;
   update public.user_access set status='approved',suspended_until=null,status_reason=null,
     authorization_version=authorization_version+1,updated_at=now()
-  where user_id=v_user and status='suspended' and suspended_until is not null and suspended_until<=now()
-  returning suspended_until into v_old_until;
+  where user_id=v_user;
   if found then
     perform private.write_admin_audit_event(null,v_user,'ACCOUNT_AUTO_REACTIVATED',
       jsonb_build_object('status','suspended','suspended_until',v_old_until),
@@ -258,8 +275,8 @@ begin
   end if;
   if p_user_id is null then raise exception 'Usuario no válido.' using errcode='22023'; end if;
   if v_name is null or char_length(v_name)<2 or char_length(v_name)>80 then raise exception 'El nombre debe tener entre 2 y 80 caracteres.' using errcode='22023'; end if;
-  if v_country is not null and v_country !~ '^\+[0-9]{1,4}$' then raise exception 'Código telefónico no válido.' using errcode='22023'; end if;
-  if v_phone is not null and v_phone !~ '^[0-9 ()-]{5,25}$' then raise exception 'Número telefónico no válido.' using errcode='22023'; end if;
+  if v_country is not null and v_country !~ '^\+[1-9][0-9]{0,2}$' then raise exception 'Código telefónico no válido.' using errcode='22023'; end if;
+  if v_phone is not null and v_phone !~ '^[0-9]{6,14}$' then raise exception 'Número telefónico no válido.' using errcode='22023'; end if;
   select jsonb_build_object('public_name',public_name,'birth_date',birth_date,'country_code',country_code,'phone_number',phone_number)
     into v_before from public.user_access where user_id=p_user_id for update;
   if not found then raise exception 'No se encontró el usuario.' using errcode='22023'; end if;
@@ -320,13 +337,21 @@ declare
   v_group_key text; v_area text; v_group_level text; v_base_level text;
   v_group_rank integer; v_base_rank integer; v_mode text; v_before jsonb;
 begin
-  if v_actor is null or not private.is_session_authorized_for_app() then
-    raise exception 'Se requiere una sesión activa.' using errcode='42501';
+  if v_actor is null or not private.is_session_authorized_for_app()
+     or not private.is_primary_admin() then
+    raise exception 'Solo el administrador principal puede aplicar grupos.' using errcode='42501';
   end if;
-  select user_id into v_primary from public.user_access where status='approved' and admin_role='PRIMARY_ADMIN' limit 1;
-  if v_actor is distinct from v_primary then raise exception 'Solo el administrador principal puede aplicar grupos.' using errcode='42501'; end if;
+  select user_id into v_primary from public.user_access
+  where status='approved' and admin_role='PRIMARY_ADMIN' limit 1;
+  if v_actor is distinct from v_primary then
+    raise exception 'Solo el administrador principal puede aplicar grupos.' using errcode='42501';
+  end if;
   select admin_role,status into v_role,v_status from public.user_access where user_id=p_user_id for update;
-  if not found or v_status<>'approved' or p_user_id=v_primary then raise exception 'Usuario de destino no válido.' using errcode='22023'; end if;
+  if not found or v_status<>'approved' or p_user_id=v_primary
+     or v_role is null or v_role='USER'
+     or not exists(select 1 from public.admin_role_permissions where role=v_role) then
+    raise exception 'El grupo solo puede asignarse a una cuenta administrativa aprobada.' using errcode='22023';
+  end if;
   select group_key into v_group_key from private.admin_permission_groups where id=p_group_id;
   if not found then raise exception 'Grupo de permisos no encontrado.' using errcode='22023'; end if;
   select coalesce(jsonb_object_agg(area, jsonb_build_object('mode',mode,'maximum_level',maximum_level)),'{}'::jsonb)
@@ -355,6 +380,16 @@ begin
   perform private.write_admin_audit_event(v_actor,p_user_id,'PERMISSION_GROUP_ASSIGNED',v_before,
     jsonb_build_object('group_id',p_group_id,'group_key',v_group_key),'Grupo de permisos: '||v_group_key);
 end;
+$function$;
+
+-- Keep the legacy two-argument RPC safe and compatible with older clients.
+create or replace function public.review_user_access(p_user_id uuid,p_status text)
+returns void language sql set search_path='' as $function$
+  select private.review_user_access_v2(
+    $1,$2,
+    case when lower(trim(coalesce($2,'')))='rejected'
+      then 'Rechazado por el administrador.' else null end
+  )
 $function$;
 
 create or replace function public.review_user_access_v2(p_user_id uuid,p_status text,p_review_note text default null)
@@ -390,6 +425,8 @@ returns void language sql set search_path='' as $function$
   select private.assign_admin_permission_group($1,$2)
 $function$;
 
+revoke all on function private.review_user_access(uuid,text) from public,anon;
+revoke all on function public.review_user_access(uuid,text) from public,anon;
 revoke all on function private.review_user_access_v2(uuid,text,text) from public,anon;
 revoke all on function private.review_user_access_batch(jsonb) from public,anon;
 revoke all on function private.set_user_access_status_v2(uuid,text,text,timestamptz) from public,anon;
@@ -406,11 +443,11 @@ revoke all on function public.admin_update_user_profile(uuid,text,date,text,text
 revoke all on function public.admin_get_user_audit_history(uuid,integer) from public,anon;
 revoke all on function public.list_admin_permission_groups() from public,anon;
 revoke all on function public.assign_admin_permission_group(uuid,uuid) from public,anon;
-grant execute on function private.review_user_access_v2(uuid,text,text),private.review_user_access_batch(jsonb),
+grant execute on function private.review_user_access(uuid,text),private.review_user_access_v2(uuid,text,text),private.review_user_access_batch(jsonb),
  private.set_user_access_status_v2(uuid,text,text,timestamptz),private.refresh_expired_own_suspension(),
  private.admin_update_user_profile(uuid,text,date,text,text),private.admin_get_user_audit_history(uuid,integer),
  private.list_admin_permission_groups(),private.assign_admin_permission_group(uuid,uuid) to authenticated;
-grant execute on function public.review_user_access_v2(uuid,text,text),public.review_user_access_batch(jsonb),
+grant execute on function public.review_user_access(uuid,text),public.review_user_access_v2(uuid,text,text),public.review_user_access_batch(jsonb),
  public.set_user_access_status_v2(uuid,text,text,timestamptz),public.refresh_expired_own_suspension(),
  public.admin_update_user_profile(uuid,text,date,text,text),public.admin_get_user_audit_history(uuid,integer),
  public.list_admin_permission_groups(),public.assign_admin_permission_group(uuid,uuid) to authenticated;
