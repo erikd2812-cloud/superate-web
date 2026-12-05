@@ -274,7 +274,7 @@ returns bigint language plpgsql security definer set search_path=''
 as $$
 declare
   v_user_id uuid:=auth.uid();
-  v_is_primary_admin boolean:=lower(coalesce(auth.jwt()->>'email',''))='edavid021129@gmail.com';
+  v_is_primary_admin boolean:=private.is_primary_admin();
   v_request_id bigint;
 begin
   if v_user_id is null or not private.is_session_authorized_for_app() then
