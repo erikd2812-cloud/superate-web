@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   deploy-production:
-    if: github.ref == 'refs/heads/feature/usernames'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       CF_SEND_TELEMETRY: "false"
