@@ -88,6 +88,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: {
   const user = userData as UserRecord;
   const profilePhoto = await getProfilePhoto(supabase, userId);
   const specialties = (specialtyData ?? []) as ApprovedSpecialty[];
+  const activeSpecialties = specialties.filter((item) => !item.revoked_at);
   const specialtyIds = [...new Set(specialties.map((item) => item.specialty_id))];
   const { data: specialtyNamesData, error: specialtyNamesError } = specialtyIds.length
     ? await supabase.from("specialties").select("id,name").in("id", specialtyIds)
@@ -149,7 +150,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: {
         <section className="catalog-section">
           <div className="catalog-heading">
             <div><p className="eyebrow">ACREDITACIONES</p><h2>Especialidades completadas</h2></div>
-            <span className="catalog-count">{specialtyError || specialtyNamesError ? "—" : specialties.length} completadas</span>
+            <span className="catalog-count">{specialtyError || specialtyNamesError ? "—" : activeSpecialties.length} activas · {specialties.length} históricas</span>
           </div>
           {specialtyError || specialtyNamesError ? (
             <div className="workspace-panel"><p>No se pudo cargar el historial de especialidades.</p></div>
