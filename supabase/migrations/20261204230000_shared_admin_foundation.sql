@@ -384,7 +384,7 @@ $function$;
 
 -- Keep the legacy two-argument RPC safe and compatible with older clients.
 create or replace function public.review_user_access(p_user_id uuid,p_status text)
-returns void language sql set search_path='' as $function$
+returns void language sql security invoker set search_path='' as $function$
   select private.review_user_access_v2(
     $1,$2,
     case when lower(trim(coalesce($2,'')))='rejected'
