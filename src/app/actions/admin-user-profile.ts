@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 
@@ -42,4 +43,34 @@ export async function updateAdminUser(formData: FormData) {
     redirect(`/admin/usuarios/${userId}?error=${encodeURIComponent(error)}`);
   }
   redirect(`/admin/usuarios/${userId}?updated=1`);
+}
+
+
+export async function revokeSpecialtyAccreditation(formData: FormData) {
+  const userId = String(formData.get("user_id") ?? "");
+  const requestId = Number(formData.get("request_id"));
+  const reason = String(formData.get("reason") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(userId) || !Number.isSafeInteger(requestId) || requestId <= 0 || reason.length < 3 || reason.length > 500) {
+    redirect("/admin/usuarios?revoke_error=invalid");
+  }
+  const supabase = await createClient();
+  const { data: claims, error: claimsError } = await supabase.auth.getClaims();
+  const actorId = typeof claims?.claims?.sub === "string" ? claims.claims.sub : "";
+  const actorEmail = typeof claims?.claims?.email === "string" ? claims.claims.email.toLowerCase() : "";
+  if (claimsError || !actorId || actorEmail !== ADMIN_EMAIL) redirect("/app");
+  const { data: actorAccess } = await supabase.from("user_access").select("admin_role,status").eq("user_id", actorId).maybeSingle();
+  if (actorAccess?.admin_role !== "PRIMARY_ADMIN" || actorAccess.status !== "approved") redirect("/app");
+  const { data: target } = await supabase.from("user_access").select("admin_role").eq("user_id", userId).maybeSingle();
+  if (!target || (userId !== actorId && target.admin_role !== "USER" && target.admin_role !== null)) {
+    redirect("/admin/usuarios/" + userId + "?revoke_error=forbidden");
+  }
+  const { data, error } = await supabase.rpc("admin_revoke_specialty_accreditation", { p_request_id: requestId, p_reason: reason });
+  if (error || data !== true) {
+    const code = error?.code === "23514" ? "dependent" : error?.code === "42501" ? "forbidden" : "failed";
+    redirect("/admin/usuarios/" + userId + "?revoke_error=" + code);
+  }
+  revalidatePath("/admin/usuarios/" + userId);
+  revalidatePath("/admin/operaciones");
+  revalidatePath("/app/completadas");
+  redirect("/admin/usuarios/" + userId + "?revoked=1");
 }
