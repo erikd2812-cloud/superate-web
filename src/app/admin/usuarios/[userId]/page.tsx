@@ -4,6 +4,8 @@ import { requireAdminPermission } from "@/lib/admin-access";
 import { updateAdminUser } from "@/app/actions/admin-user-profile";
 import { getProfilePhoto } from "@/lib/profile-photos";
 import { ProfilePhotoManager } from "@/components/profile-photo-manager";
+import { RevokeAccreditationForm } from "@/components/revoke-accreditation-form";
+import { revokeSpecialtyAccreditation } from "@/app/actions/admin-user-profile";
 
 export const metadata = { title: "Ficha de usuario" };
 
@@ -19,7 +21,7 @@ type UserRecord = {
   status: "pending" | "approved" | "rejected" | "suspended" | "blocked";
   created_at: string;
 };
-type ApprovedSpecialty = { id: number; submitted_at: string; specialty_id: number };
+type ApprovedSpecialty = { id: number; submitted_at: string; reviewed_at: string | null; specialty_id: number; revoked_at: string | null; revoked_by: string | null; revocation_reason: string | null };
 
 const countries = [
   ["+53", "Cuba (+53)"], ["+1", "Estados Unidos / Canadá (+1)"], ["+34", "España (+34)"],
@@ -72,8 +74,8 @@ export default async function AdminUserDetailPage({ params, searchParams }: {
   if (!/^[0-9a-f-]{36}$/i.test(userId)) notFound();
 
   const [{ data: userData, error: userError }, { data: specialtyData, error: specialtyError }] = await Promise.all([
-    supabase.from("user_access").select("user_id,email,display_name,public_name,username,birth_date,country_code,phone_number,status,created_at").eq("user_id", userId).maybeSingle(),
-    supabase.from("specialty_requests").select("id,submitted_at,specialty_id").eq("user_id", userId).eq("status", "approved").is("revoked_at", null).order("submitted_at", { ascending: false }),
+    supabase.from("user_access").select("user_id,email,display_name,public_name,username,birth_date,country_code,phone_number,status,admin_role,created_at").eq("user_id", userId).maybeSingle(),
+    supabase.from("specialty_requests").select("id,submitted_at,reviewed_at,specialty_id,revoked_at,revoked_by,revocation_reason").eq("user_id", userId).eq("status", "approved").order("submitted_at", { ascending: false }),
   ]);
   if (userError || !userData) notFound();
 
@@ -85,6 +87,13 @@ export default async function AdminUserDetailPage({ params, searchParams }: {
     ? await supabase.from("specialties").select("id,name").in("id", specialtyIds)
     : { data: [] as { id: number; name: string }[], error: null };
   const specialtyNames = new Map(((specialtyNamesData ?? []) as { id: number; name: string }[]).map((item) => [item.id, item.name]));
+  const revokedByIds = [...new Set(specialties.map((item) => item.revoked_by).filter((value): value is string => Boolean(value)))];
+  const { data: revokerData } = revokedByIds.length
+    ? await supabase.from("user_access").select("user_id,username,public_name,display_name").in("user_id", revokedByIds)
+    : { data: [] as { user_id: string; username: string | null; public_name: string | null; display_name: string | null }[] };
+  const revokerNames = new Map(((revokerData ?? []) as { user_id: string; username: string | null; public_name: string | null; display_name: string | null }[])
+    .map((item) => [item.user_id, item.username ? `@${item.username}` : item.public_name || item.display_name || "Administrador"]));
+  const canRevokeAccreditations = isPrimaryAdmin && (user.user_id === actorId || user.admin_role === "USER" || user.admin_role === null);
 
   return (
     <main className="shell">
@@ -100,6 +109,8 @@ export default async function AdminUserDetailPage({ params, searchParams }: {
 
         {query.updated === "1" && <p className="request-feedback request-success">Los datos de la cuenta se actualizaron correctamente.</p>}
         {query.error && <p className="request-feedback request-error">{errorMessages[query.error] || "No se pudo guardar la información. Inténtalo de nuevo."}</p>}
+        {query.revoked === "1" && <p className="request-feedback request-success">La acreditación se retiró y quedó registrada en el historial.</p>}
+        {query.revoke_error && <p className="request-feedback request-error">{query.revoke_error === "forbidden" ? "No tienes autorización para retirar esta acreditación." : query.revoke_error === "dependent" ? "No se puede retirar: existen especialidades dependientes pendientes o acreditadas." : "No se pudo retirar la acreditación. Comprueba que siga activa y vuelve a intentarlo."}</p>}
 
         <section className="workspace-panel account-details">
           <h2>Datos de la cuenta</h2>
@@ -140,13 +151,30 @@ export default async function AdminUserDetailPage({ params, searchParams }: {
             <div className="workspace-panel"><p>Este usuario todavía no tiene especialidades aprobadas.</p></div>
           ) : (
             <div className="specialty-grid">
-              {specialties.map((item) => (
-                <article className="specialty-card" key={item.id}>
-                  <span className="specialty-level">Aprobada</span>
-                  <h3>{specialtyNames.get(item.specialty_id) ?? `Especialidad #${item.specialty_id}`}</h3>
-                  <p>Acreditada el {new Date(item.submitted_at).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</p>
-                </article>
-              ))}
+              {specialties.map((item) => {
+                const revoked = Boolean(item.revoked_at);
+                const specialtyName = specialtyNames.get(item.specialty_id) ?? `Especialidad #${item.specialty_id}`;
+                return (
+                  <article className="specialty-card" key={item.id}>
+                    <span className="specialty-level">{revoked ? "Retirada" : "Acreditada"}</span>
+                    <h3>{specialtyName}</h3>
+                    <p>{revoked ? "Retirada el" : "Acreditada el"} {new Date(item.revoked_at ?? item.reviewed_at ?? item.submitted_at).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</p>
+                    {revoked ? (
+                      <div className="request-feedback request-error">
+                        <p><strong>Motivo:</strong> {item.revocation_reason || "No registrado"}</p>
+                        <p><strong>Registrado por:</strong> {item.revoked_by ? revokerNames.get(item.revoked_by) ?? "Administrador" : "Administrador"}</p>
+                      </div>
+                    ) : canRevokeAccreditations ? (
+                      <RevokeAccreditationForm
+                        requestId={item.id}
+                        username={user.username ? `@${user.username}` : user.display_name || "Usuario"}
+                        specialtyName={specialtyName}
+                        action={revokeSpecialtyAccreditation}
+                      />
+                    ) : null}
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>
