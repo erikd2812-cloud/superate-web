@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 
+const ADMIN_EMAIL = "edavid021129@gmail.com";
+
 export async function updateAdminUser(formData: FormData) {
   const userId = String(formData.get("user_id") ?? "");
   const displayName = String(formData.get("display_name") ?? "").trim().replace(/\s+/g, " ");
