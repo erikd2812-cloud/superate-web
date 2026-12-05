@@ -31,6 +31,19 @@ create index if not exists app_notifications_unread_idx
 alter table public.app_notifications enable row level security;
 revoke all on table public.app_notifications from anon, authenticated;
 
+-- Authenticated clients may receive only their own notifications over Realtime.
+-- No INSERT/UPDATE/DELETE access is granted; writes remain trigger/RPC controlled.
+grant select on table public.app_notifications to authenticated;
+drop policy if exists app_notifications_select_own on public.app_notifications;
+create policy app_notifications_select_own
+  on public.app_notifications
+  for select
+  to authenticated
+  using (
+    recipient_user_id = (select auth.uid())
+    and (select private.is_session_authorized_for_app())
+  );
+
 create or replace function private.create_specialty_request_notification()
 returns trigger
 language plpgsql
