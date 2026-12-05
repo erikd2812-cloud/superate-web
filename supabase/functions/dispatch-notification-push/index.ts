@@ -132,7 +132,7 @@ Deno.serve(async (request: Request) => {
         validationResponse.status !== 403 &&
         validationResponse.status !== 404;
       return new Response(JSON.stringify({
-        configuration_valid: true,
+        configuration_valid: apiAcceptedAuthentication,
         oauth_authenticated: true,
         fcm_endpoint_reached: true,
         fcm_api_authorized: apiAcceptedAuthentication,
@@ -171,8 +171,8 @@ Deno.serve(async (request: Request) => {
 
     const serviceAccount = JSON.parse(serviceAccountRaw);
     const projectId = serviceAccount.project_id;
-    if (!projectId || !serviceAccount.client_email || !serviceAccount.private_key) {
-      throw new Error("La cuenta de servicio FCM está incompleta.");
+    if (projectId !== "superate-apk" || !serviceAccount.client_email || !serviceAccount.private_key) {
+      throw new Error("La cuenta de servicio FCM no corresponde al proyecto configurado o está incompleta.");
     }
     const accessToken = await createGoogleAccessToken(serviceAccount);
 
