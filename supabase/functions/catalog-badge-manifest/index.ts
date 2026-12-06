@@ -70,7 +70,7 @@ async function loadSigningKeyPair(supabaseUrl: string, serviceKey: string, kind:
     );
     const privateBase64 = encodeBase64(await crypto.subtle.exportKey("pkcs8", generated.privateKey));
     const publicKeyDerBase64 = encodeBase64(await crypto.subtle.exportKey("spki", generated.publicKey));
-    const privatePem = `-----BEGIN PRIVATE KEY-----\\n${privateBase64}\\n-----END PRIVATE KEY-----`;
+    const privatePem = `-----BEGIN PRIVATE KEY-----\n${privateBase64}\n-----END PRIVATE KEY-----`;
     await rpc("set_edge_signing_key_pair", {
       p_kind: kind,
       p_private_pem: privatePem,
@@ -85,7 +85,7 @@ async function loadSigningKeyPair(supabaseUrl: string, serviceKey: string, kind:
   if (PINNED_PUBLIC_KEY_DER_BASE64 && pair.publicKeyDerBase64 !== PINNED_PUBLIC_KEY_DER_BASE64) {
     throw new Error("Vault catalog public key does not match the key pinned in the function.");
   }
-  const privateBase64 = pair.privatePem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g, "");
+  const privateBase64 = pair.privatePem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
   const privateKey = await crypto.subtle.importKey(
     "pkcs8",
     toArrayBuffer(decodeBase64(privateBase64)),
