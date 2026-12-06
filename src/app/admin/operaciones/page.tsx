@@ -22,7 +22,7 @@ const areas = ["USERS","REGISTRATIONS","SPECIALTIES","ACCREDITATIONS","CHAT","CO
 export default async function AdminOperationsPage({ searchParams }: { searchParams: Promise<{ result?: string }> }) {
   const { supabase, userId } = await requireAdminPermission("USERS", "ADMINISTER");
 
-  const [summaryRes, sessionsRes, auditRes, feedbackRes, accreditationsRes, resourcesRes, chatRes, historyRes, groupsRes, usersRes, params] = await Promise.all([
+  const [summaryRes, sessionsRes, auditRes, feedbackRes, accreditationsRes, resourcesRes, chatRes, historyRes, groupsRes, usersRes, actorRes, params] = await Promise.all([
     supabase.rpc("admin_report_summary"),
     supabase.rpc("admin_list_device_sessions", { p_limit: 200 }),
     supabase.rpc("admin_list_audit_events", { p_limit: 200 }),
@@ -33,6 +33,7 @@ export default async function AdminOperationsPage({ searchParams }: { searchPara
     supabase.rpc("admin_list_registration_history", { p_limit: 200 }),
     supabase.rpc("list_admin_permission_groups"),
     supabase.from("user_access").select("user_id,username,display_name,public_name,status,admin_role,created_at").order("created_at", { ascending: false }).limit(200),
+    supabase.from("user_access").select("admin_role").eq("user_id", userId).maybeSingle(),
     searchParams,
   ]);
 
@@ -46,8 +47,8 @@ export default async function AdminOperationsPage({ searchParams }: { searchPara
   const history = rows(historyRes.data);
   const groups = rows(groupsRes.data);
   const users = (usersRes.data ?? []) as Row[];
-  const isPrimaryAdmin = users.some(user => String(user.user_id ?? "") === userId && user.admin_role === "PRIMARY_ADMIN");
-  const hasErrors = [summaryRes, sessionsRes, auditRes, feedbackRes, accreditationsRes, resourcesRes, chatRes, historyRes, groupsRes, usersRes].some(x => x.error);
+  const isPrimaryAdmin = actorRes.data?.admin_role === "PRIMARY_ADMIN";
+  const hasErrors = [summaryRes, sessionsRes, auditRes, feedbackRes, accreditationsRes, resourcesRes, chatRes, historyRes, groupsRes, usersRes, actorRes].some(x => x.error);
 
   return (
     <main className="shell">
