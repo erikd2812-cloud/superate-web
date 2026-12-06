@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 // Filled with the first production keypair's public half after the one-time Vault bootstrap.
-const PINNED_PUBLIC_KEY_DER_BASE64 = "";
+const PINNED_PUBLIC_KEY_DER_BASE64 = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3EbdwgqVsGYj3LP99v7nVGcOYkzQQ08LnlKz+oHj0/gGZyzF/SmgLYuoJzspTg7gDvFYlh9q19hT72UUUBw3pgK4e+LWXvkUUpGc6RGW2iS6w/qIRcIxiJCp+RRknujOUvmMo257MdRJerTWcAZIQrVA+gNSrJGqoIHQ5rIB97Peg5ypDnatpy93mODkYaMCc/sfMYEFCZc+ko5qs3NjVz+W6Av4p0UgqrkoduXmoz93zDWze/Voodo/scQaoQ9HC7b8GbkCeW9LQlURhn2MMhBa852OGPLiqAagjaQgGqorJO8sc9RmAQn8xgjuRt7CEOEkvSLBD+ci/jN6bQZJpwIDAQAB";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
