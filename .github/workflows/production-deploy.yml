@@ -2,6 +2,11 @@ name: Supérate Web production deployment
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/deploy-production.trigger"
 
 permissions:
   contents: read
@@ -86,10 +91,10 @@ jobs:
         run: npx cf build
 
       - name: Validate production package without publishing
-        run: npx cf deploy --prebuilt --mode production --dry-run --tag 1.0.32 --message "Supérate Web 1.0.32"
+        run: npx cf deploy --prebuilt --mode production --dry-run --tag 2.0.0.700 --message "Supérate Web 2.0.0.700"
 
-      - name: Deploy version 1.0.32 to production
-        run: npx cf deploy --prebuilt --mode production --tag 1.0.32 --message "Supérate Web 1.0.32"
+      - name: Deploy version 2.0.0.700 to production
+        run: npx cf deploy --prebuilt --mode production --tag 2.0.0.700 --message "Supérate Web 2.0.0.700"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
