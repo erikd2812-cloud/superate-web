@@ -20,8 +20,7 @@ const roles = ["USER","VIEWER","MODERATOR","COMMUNICATIONS","SPECIALTY_MANAGER",
 const areas = ["USERS","REGISTRATIONS","SPECIALTIES","ACCREDITATIONS","CHAT","COMMUNICATIONS","NOTIFICATIONS","SESSIONS","REPORTS","RESOURCES","AUDIT","FEEDBACK"];
 
 export default async function AdminOperationsPage({ searchParams }: { searchParams: Promise<{ result?: string }> }) {
-  const { supabase, email } = await requireAdminPermission("USERS", "ADMINISTER");
-  const isPrimaryAdmin = email === "edavid021129@gmail.com";
+  const { supabase, userId } = await requireAdminPermission("USERS", "ADMINISTER");
 
   const [summaryRes, sessionsRes, auditRes, feedbackRes, accreditationsRes, resourcesRes, chatRes, historyRes, groupsRes, usersRes, params] = await Promise.all([
     supabase.rpc("admin_report_summary"),
@@ -47,6 +46,7 @@ export default async function AdminOperationsPage({ searchParams }: { searchPara
   const history = rows(historyRes.data);
   const groups = rows(groupsRes.data);
   const users = (usersRes.data ?? []) as Row[];
+  const isPrimaryAdmin = users.some(user => String(user.user_id ?? "") === userId && user.admin_role === "PRIMARY_ADMIN");
   const hasErrors = [summaryRes, sessionsRes, auditRes, feedbackRes, accreditationsRes, resourcesRes, chatRes, historyRes, groupsRes, usersRes].some(x => x.error);
 
   return (
