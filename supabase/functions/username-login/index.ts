@@ -57,12 +57,12 @@ Deno.serve(async (req: Request) => {
       if (await isRateLimited(admin, "username-login-ip", requestIp(req), 8)) {
         return Response.json({ error: "TOO_MANY_ATTEMPTS" }, { status: 429, headers: corsHeaders });
       }
+      if (await isRateLimited(admin, "username-login-user", username || "invalid", 5)) {
+        return Response.json({ error: "TOO_MANY_ATTEMPTS" }, { status: 429, headers: corsHeaders });
+      }
     } catch (rateLimitError) {
-      console.error("username-login IP rate-limit service failed:", rateLimitError);
+      console.error("username-login rate-limit service failed:", rateLimitError);
       return Response.json({ error: "AUTH_SERVICE_UNAVAILABLE" }, { status: 503, headers: corsHeaders });
-    }
-    if (await isRateLimited(admin, "username-login-user", username || "invalid", 5)) {
-      return Response.json({ error: "TOO_MANY_ATTEMPTS" }, { status: 429, headers: corsHeaders });
     }
     const { data: account, error: lookupError } = await admin
       .from("user_access")
