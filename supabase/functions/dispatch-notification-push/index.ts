@@ -72,6 +72,75 @@ async function createGoogleAccessToken(serviceAccount: {
 }
 
 Deno.serve(async (request: Request) => {
+  if (request.method === "GET" && new URL(request.url).searchParams.get("health") === "fcm") {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    const serviceAccountRaw = Deno.env.get("FCM_SERVICE_ACCOUNT_JSON") ?? "";
+    if (!supabaseUrl || !serviceRoleKey || !serviceAccountRaw) {
+      return new Response(JSON.stringify({ configuration_valid: false, reason: "FCM_NOT_CONFIGURED" }), { status: 503, headers: jsonHeaders });
+    }
+    try {
+      const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("fcm-health:" + ip));
+      const keyHash = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+      const supabase = createClient(supabaseUrl, serviceRoleKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: allowed, error: limitError } = await supabase.rpc("consume_auth_rate_limit", {
+        p_scope: "fcm-health",
+        p_key_hash: keyHash,
+        p_max_attempts: 5,
+        p_window_seconds: 60,
+      });
+      if (limitError) throw limitError;
+      if (allowed !== true) {
+        return new Response(JSON.stringify({ configuration_valid: false, reason: "RATE_LIMITED" }), { status: 429, headers: jsonHeaders });
+      }
+
+      const serviceAccount = JSON.parse(serviceAccountRaw);
+      const projectId = serviceAccount.project_id;
+      if (projectId !== "superate-apk" || !serviceAccount.client_email || !serviceAccount.private_key) {
+        throw new Error("La cuenta de servicio FCM no corresponde al proyecto configurado o está incompleta.");
+      }
+      const accessToken = await createGoogleAccessToken(serviceAccount);
+      const validationResponse = await fetch(
+        `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/messages:send`,
+        {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            validate_only: true,
+            message: {
+              token: "FCM_VALIDATION_ONLY_INVALID_REGISTRATION_TOKEN",
+              data: { notification_id: "validation-only", notification_type: "configuration_check" },
+              android: { priority: "high" },
+            },
+          }),
+        },
+      );
+      const validationBody = await validationResponse.json().catch(() => ({}));
+      const apiAuthorized = validationResponse.status !== 401 &&
+        validationResponse.status !== 403 &&
+        validationResponse.status !== 404;
+      return new Response(JSON.stringify({
+        configuration_valid: apiAuthorized,
+        oauth_authenticated: true,
+        fcm_endpoint_reached: true,
+        fcm_api_authorized: apiAuthorized,
+        validate_only: true,
+        validation_http_status: validationResponse.status,
+        validation_error_code: validationBody?.error?.status ?? null,
+        no_message_delivered: true,
+      }), { status: apiAuthorized ? 200 : 502, headers: jsonHeaders });
+    } catch (error) {
+      console.error("FCM health check failed:", error);
+      return new Response(JSON.stringify({ configuration_valid: false, reason: "FCM_HEALTH_CHECK_FAILED" }), { status: 503, headers: jsonHeaders });
+    }
+  }
+
   if (request.method !== "POST") {
     return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: jsonHeaders });
   }
