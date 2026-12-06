@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const MAX_LEASE_MILLIS = 7 * 24 * 60 * 60 * 1000;
-const OFFLINE_LEASE_PUBLIC_KEY_DER_BASE64 = "";
+const OFFLINE_LEASE_PUBLIC_KEY_DER_BASE64 = "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAnO6RQdqI/QpQ3xNjoAAyqv4VWygsMNIhZMaLprjF3vMExcBwdTZbf6HKUgZF7Iikt5Tf/njAPNXAxVSUMsdS0hp852ybzfMJLurwYwIoRg91lMYYFyilN9UQJcvXRruPHwn999LEI/0g7jP3mDr18IUnZS2++7ZPeR/opHEL80/BqclTj29ru+AVlMBvTZGcUTCuqe71Onuw4vMWK3jIFgk6zDv6DMWXUOnfKVw5XSD5BMiETLWF+vYqm2xQQ4sGA0uju4aOLAYafzTLH7K0h/CpT7NDlBUS0HiXzworLsvcJux4Kr/Xch5PhwcSAbFEmRTjnsSuCiUuaRTsWZhC/b9n3+yteeGAZf4TZk37pQAH1AF2rvD4U5FHtwSQm2S9bkSzyC+qcxRYQfZv/ug1QW9nrcDAv1utjKd5YHtm8zcasApM32IUsRPRg+SVkr557pes7JqsBh2Bj/jv0Gw9iQXrEAvnOxu9rgEl0oMttIBn61/QIoAtfb7TSqJhktSTAgMBAAE=";
 const headers = {
   "Content-Type": "application/json",
   "Cache-Control": "no-store, max-age=0",
@@ -134,6 +134,10 @@ Deno.serve(async (req: Request) => {
     if (!supabaseUrl || !serviceKey) return respond({ error: "OFFLINE_LEASE_SERVICE_NOT_CONFIGURED" }, 503);
     try {
       const keys = await loadSigningKeyPair(supabaseUrl, serviceKey, "offline", 3072);
+      const challenge = new TextEncoder().encode("superate-offline-signing-health");
+      const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", keys.privateKey, challenge);
+      const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", keys.publicKey, signature, challenge);
+      if (!valid) throw new Error("Offline signing keypair self-test failed.");
       return respond({ ready: true, publicKeyDerBase64: keys.publicKeyDerBase64 });
     } catch (error) {
       console.error("Offline signing-key health check failed:", error);
