@@ -5,6 +5,29 @@ const allowedOrigins = new Set([
   "https://feature-usernames-superate-web.edavid021129.workers.dev",
 ]);
 
+
+function requestIp(req: Request): string {
+  return req.headers.get("cf-connecting-ip")
+    ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+    ?? "unknown";
+}
+
+async function isRateLimited(admin: any, scope: string, value: string, maxAttempts: number): Promise<boolean> {
+  const input = new TextEncoder().encode(scope + ":" + value.trim().toLowerCase());
+  const digest = await crypto.subtle.digest("SHA-256", input);
+  const keyHash = Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+  const { data, error } = await admin.rpc("consume_auth_rate_limit", {
+    p_scope: scope,
+    p_key_hash: keyHash,
+    p_max_attempts: maxAttempts,
+    p_window_seconds: 60,
+  });
+  if (error) throw error;
+  return data !== true;
+}
+
 function getCorsHeaders(req: Request) {
   const origin = req.headers.get("origin") ?? "";
   return {
@@ -30,6 +53,17 @@ Deno.serve(async (req: Request) => {
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    try {
+      if (await isRateLimited(admin, "username-login-ip", requestIp(req), 8)) {
+        return Response.json({ error: "TOO_MANY_ATTEMPTS" }, { status: 429, headers: corsHeaders });
+      }
+    } catch (rateLimitError) {
+      console.error("username-login IP rate-limit service failed:", rateLimitError);
+      return Response.json({ error: "AUTH_SERVICE_UNAVAILABLE" }, { status: 503, headers: corsHeaders });
+    }
+    if (await isRateLimited(admin, "username-login-user", username || "invalid", 5)) {
+      return Response.json({ error: "TOO_MANY_ATTEMPTS" }, { status: 429, headers: corsHeaders });
+    }
     const { data: account, error: lookupError } = await admin
       .from("user_access")
       .select("email,status,suspended_until,authorization_version")
