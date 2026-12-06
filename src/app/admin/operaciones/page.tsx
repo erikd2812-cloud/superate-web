@@ -20,7 +20,8 @@ const roles = ["USER","VIEWER","MODERATOR","COMMUNICATIONS","SPECIALTY_MANAGER",
 const areas = ["USERS","REGISTRATIONS","SPECIALTIES","ACCREDITATIONS","CHAT","COMMUNICATIONS","NOTIFICATIONS","SESSIONS","REPORTS","RESOURCES","AUDIT","FEEDBACK"];
 
 export default async function AdminOperationsPage({ searchParams }: { searchParams: Promise<{ result?: string }> }) {
-  const { supabase } = await requireAdminPermission("USERS", "ADMINISTER");
+  const { supabase, email } = await requireAdminPermission("USERS", "ADMINISTER");
+  const isPrimaryAdmin = email === "edavid021129@gmail.com";
 
   const [summaryRes, sessionsRes, auditRes, feedbackRes, accreditationsRes, resourcesRes, chatRes, historyRes, groupsRes, usersRes, params] = await Promise.all([
     supabase.rpc("admin_report_summary"),
@@ -145,11 +146,11 @@ export default async function AdminOperationsPage({ searchParams }: { searchPara
             {accreditations.map(item => <article className="specialty-card" key={String(item.id ?? "")}>
               <span className="specialty-level">{item.revoked_at ? "Retirada" : "Activa"}</span><h3>{item.specialty_name}</h3>
               <p>{item.username} · {item.category_name}</p><p>Acreditada: {date(item.accredited_at)}</p>
-              {item.revoked_at ? <p>Retirada: {date(item.revoked_at)} · {item.revocation_reason}</p> : <form action={revokeAdminAccreditation} className="login-form">
+              {item.revoked_at ? <p>Retirada: {date(item.revoked_at)} · {item.revocation_reason}</p> : isPrimaryAdmin ? <form action={revokeAdminAccreditation} className="login-form">
                 <input type="hidden" name="request_id" value={String(item.id ?? "")}/>
                 <label>Motivo de retirada<input name="reason" minLength={3} maxLength={500} required/></label>
                 <button className="logout-button" type="submit">Retirar acreditación</button>
-              </form>}
+              </form> : <p>La retirada de acreditaciones está reservada al administrador principal.</p>}
             </article>)}
           </div>
         </section>
