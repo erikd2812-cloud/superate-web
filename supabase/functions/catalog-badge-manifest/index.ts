@@ -1,8 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
-// Public half pinned in the Android verifier. The server checks the configured private key against it on every request.
-const PINNED_PUBLIC_KEY_DER_BASE64 =
-  "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2FAl5OAO62cQmC42PR0GaHNVJMbrfGLIRgKVAk5/q+bPXvHjPhz8eY+q1rOpjmQBjnpoRU4WP/FAGVPCashX4ePpmDxEORs6PZk0aFccegH3HHtGaoWoMB8Xff9PrIpVbx7jSb5DmlXKPkkoUTq8t+sAv8/RT0m0O8alv5L4ZZWGRA+afAEvaVOnkBQrjtSm6bMnFKmPeW4nJy0IIjv5b0NpSBUpPoGqRkaL1jNks5X2h934FtUQxlEcFTtmZOgqS4O2PK+Nn4jAnL8XSgivsBZwgnamDGUJynm6NGUv6O7KxKDMGJZZQErbfzdgODKIWuRJxquQqmiXSwdFdITmYQIDAQAB";
+// Filled with the first production keypair's public half after the one-time Vault bootstrap.
+const PINNED_PUBLIC_KEY_DER_BASE64 = "";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -43,6 +42,67 @@ function decodeBase64(value: string): Uint8Array {
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }
 
+
+function encodeBase64(bytes: ArrayBuffer): string {
+  return btoa(String.fromCharCode(...new Uint8Array(bytes)));
+}
+
+async function loadSigningKeyPair(supabaseUrl: string, serviceKey: string, kind: "catalog" | "offline", modulusLength: number) {
+  const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" };
+  const rpc = async (name: string, body: Record<string, string>) => {
+    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/${name}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) throw new Error(`Signing-key Vault RPC failed: ${response.status}`);
+    return await response.json();
+  };
+  let pair = await rpc("get_edge_signing_key_pair", { p_kind: kind }) as {
+    privatePem?: string | null;
+    publicKeyDerBase64?: string | null;
+  };
+  if (!pair.privatePem || !pair.publicKeyDerBase64) {
+    const generated = await crypto.subtle.generateKey(
+      { name: "RSASSA-PKCS1-v1_5", modulusLength, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+      true,
+      ["sign", "verify"],
+    );
+    const privateBase64 = encodeBase64(await crypto.subtle.exportKey("pkcs8", generated.privateKey));
+    const publicKeyDerBase64 = encodeBase64(await crypto.subtle.exportKey("spki", generated.publicKey));
+    const privatePem = `-----BEGIN PRIVATE KEY-----\\n${privateBase64}\\n-----END PRIVATE KEY-----`;
+    await rpc("set_edge_signing_key_pair", {
+      p_kind: kind,
+      p_private_pem: privatePem,
+      p_public_key_der_base64: publicKeyDerBase64,
+    });
+    pair = await rpc("get_edge_signing_key_pair", { p_kind: kind }) as {
+      privatePem?: string | null;
+      publicKeyDerBase64?: string | null;
+    };
+  }
+  if (!pair.privatePem || !pair.publicKeyDerBase64) throw new Error("Production signing keypair could not be initialized.");
+  if (PINNED_PUBLIC_KEY_DER_BASE64 && pair.publicKeyDerBase64 !== PINNED_PUBLIC_KEY_DER_BASE64) {
+    throw new Error("Vault catalog public key does not match the key pinned in the function.");
+  }
+  const privateBase64 = pair.privatePem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g, "");
+  const privateKey = await crypto.subtle.importKey(
+    "pkcs8",
+    toArrayBuffer(decodeBase64(privateBase64)),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const publicKey = await crypto.subtle.importKey(
+    "spki",
+    toArrayBuffer(decodeBase64(pair.publicKeyDerBase64)),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["verify"],
+  );
+  return { privateKey, publicKey, publicKeyDerBase64: pair.publicKeyDerBase64 };
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (request.method !== "GET") return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: cors });
@@ -50,12 +110,12 @@ Deno.serve(async (request: Request) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    const privateKeyPem = Deno.env.get("APK_CATALOG_PRIVATE_KEY");
-    if (!supabaseUrl || !serviceKey || !privateKeyPem) {
+    if (!supabaseUrl || !serviceKey) {
       throw new Error("Required Supabase server configuration is missing.");
     }
 
     const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
+    const signingKeys = await loadSigningKeyPair(supabaseUrl, serviceKey, "catalog", 2048);
     const [catalogRows, manifestRows, stateRows] = await Promise.all([
       fetchAllRows<{ code: string }>(
         `${supabaseUrl}/rest/v1/specialties?select=code&order=code.asc`,
@@ -103,15 +163,7 @@ Deno.serve(async (request: Request) => {
       !/^[a-f0-9]{64}$/.test(entry.sha256)
     )) throw new Error("The stored badge manifest contains invalid entries.");
 
-    const privateKeyBase64 = privateKeyPem
-      .replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
-    const privateKey = await crypto.subtle.importKey(
-      "pkcs8",
-      toArrayBuffer(decodeBase64(privateKeyBase64)),
-      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-      false,
-      ["sign"],
-    );
+    const { privateKey, publicKey } = signingKeys;
     const canonical = `${catalogVersion}\n` + entries
       .slice()
       .sort((a, b) => a.specialtyCode.localeCompare(b.specialtyCode))
@@ -121,13 +173,6 @@ Deno.serve(async (request: Request) => {
       "RSASSA-PKCS1-v1_5",
       privateKey,
       new TextEncoder().encode(canonical),
-    );
-    const publicKey = await crypto.subtle.importKey(
-      "spki",
-      toArrayBuffer(decodeBase64(PINNED_PUBLIC_KEY_DER_BASE64)),
-      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-      false,
-      ["verify"],
     );
     const keyMatchesAndroid = await crypto.subtle.verify(
       "RSASSA-PKCS1-v1_5",
@@ -139,7 +184,12 @@ Deno.serve(async (request: Request) => {
       throw new Error("APK_CATALOG_PRIVATE_KEY does not match the Android pinned public key.");
     }
     const signatureBase64 = btoa(String.fromCharCode(...new Uint8Array(signature)));
-    return new Response(JSON.stringify({ catalogVersion, entries, signature: signatureBase64 }), { headers: cors });
+    return new Response(JSON.stringify({
+      catalogVersion,
+      entries,
+      signature: signatureBase64,
+      publicKeyDerBase64: signingKeys.publicKeyDerBase64,
+    }), { headers: cors });
   } catch (error) {
     return new Response(JSON.stringify({ error: error instanceof Error ? error.message : "Manifest generation failed." }), {
       status: 500,
