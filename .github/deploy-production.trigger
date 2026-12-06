@@ -1,2 +1,2 @@
 2.0.0.700
-Deploy retry after TypeScript and ESLint fixes.
+Primary-admin-only accreditation revocation UI guard; validated by CI before production deployment.
