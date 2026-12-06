@@ -12,7 +12,7 @@ function requestIp(req: Request): string {
     ?? "unknown";
 }
 
-async function isRateLimited(admin: any, scope: string, value: string, maxAttempts: number): Promise<boolean> {
+async function isRateLimited(admin: ReturnType<typeof createClient>, scope: string, value: string, maxAttempts: number): Promise<boolean> {
   const input = new TextEncoder().encode(scope + ":" + value.trim().toLowerCase());
   const digest = await crypto.subtle.digest("SHA-256", input);
   const keyHash = Array.from(new Uint8Array(digest))
