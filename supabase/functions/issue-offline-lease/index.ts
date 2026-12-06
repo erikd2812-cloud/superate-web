@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const MAX_LEASE_MILLIS = 7 * 24 * 60 * 60 * 1000;
-const OFFLINE_LEASE_PUBLIC_KEY_DER_BASE64 = "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAtYDhAxupFmlqEk2/mRJ4P9fTn4cg7cwFwYhB9Gp6J/09mt2jVGX2Al0rZ96048155JRbeuHutH542p57N1u/cryQcuCyS87Zedf/AtcBhHEpl0DiVxbG5X9kctAcHPe/A5dnIjrOaD4sBpFj1bwmeYdAY+U/8Uucma2QcGMqLLQ7WiBWmwT0iyU6NlRQkxDJE/VknthhBRx8fvMlVGYVR0e4y/8KrSAE7pW2sY9AputFzG6iKSkn+u7YaGD86fXV7NQ/sjxHVOkXfESzv1vlsLHZIzNcS4BQJekF7HbYHeIfikPfYeGPn5x9inzSgEkDXXlCeAaDPaEdNMkY2noP6qtt7YMFFGyMnJzxh6Un9Qb6uZ/0t1OgJKKMRGV5Dph4f8JCwjWcY7nE4ZfvLcj8lhjOQtys9Q7J+otdyHlzUaiLIPvUK2ytWR12NivEhbv8Gnp8+kx7Sdq47HzFq1JC1wReQOX7XwZNppN5ndVwZTCtxnaN4+RK8gXe3Ph/qLcrAgMBAAE=";
+const OFFLINE_LEASE_PUBLIC_KEY_DER_BASE64 = "";
 const headers = {
   "Content-Type": "application/json",
   "Cache-Control": "no-store, max-age=0",
@@ -26,6 +26,67 @@ function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
 function decodeBase64(value: string): Uint8Array {
   const binary = atob(value);
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+
+function encodeBase64(bytes: ArrayBuffer): string {
+  return btoa(String.fromCharCode(...new Uint8Array(bytes)));
+}
+
+async function loadSigningKeyPair(supabaseUrl: string, serviceKey: string, kind: "catalog" | "offline", modulusLength: number) {
+  const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" };
+  const rpc = async (name: string, body: Record<string, string>) => {
+    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/${name}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) throw new Error(`Signing-key Vault RPC failed: ${response.status}`);
+    return await response.json();
+  };
+  let pair = await rpc("get_edge_signing_key_pair", { p_kind: kind }) as {
+    privatePem?: string | null;
+    publicKeyDerBase64?: string | null;
+  };
+  if (!pair.privatePem || !pair.publicKeyDerBase64) {
+    const generated = await crypto.subtle.generateKey(
+      { name: "RSASSA-PKCS1-v1_5", modulusLength, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+      true,
+      ["sign", "verify"],
+    );
+    const privateBase64 = encodeBase64(await crypto.subtle.exportKey("pkcs8", generated.privateKey));
+    const publicKeyDerBase64 = encodeBase64(await crypto.subtle.exportKey("spki", generated.publicKey));
+    const privatePem = `-----BEGIN PRIVATE KEY-----\n${privateBase64}\n-----END PRIVATE KEY-----`;
+    await rpc("set_edge_signing_key_pair", {
+      p_kind: kind,
+      p_private_pem: privatePem,
+      p_public_key_der_base64: publicKeyDerBase64,
+    });
+    pair = await rpc("get_edge_signing_key_pair", { p_kind: kind }) as {
+      privatePem?: string | null;
+      publicKeyDerBase64?: string | null;
+    };
+  }
+  if (!pair.privatePem || !pair.publicKeyDerBase64) throw new Error("Production signing keypair could not be initialized.");
+  if (OFFLINE_LEASE_PUBLIC_KEY_DER_BASE64 && pair.publicKeyDerBase64 !== OFFLINE_LEASE_PUBLIC_KEY_DER_BASE64) {
+    throw new Error("Vault offline-lease public key does not match the key pinned in the function.");
+  }
+  const privateBase64 = pair.privatePem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
+  const privateKey = await crypto.subtle.importKey(
+    "pkcs8",
+    toArrayBuffer(decodeBase64(privateBase64)),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const publicKey = await crypto.subtle.importKey(
+    "spki",
+    toArrayBuffer(decodeBase64(pair.publicKeyDerBase64)),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["verify"],
+  );
+  return { privateKey, publicKey, publicKeyDerBase64: pair.publicKeyDerBase64 };
 }
 
 function encodeBase64(value: ArrayBuffer): string {
@@ -69,27 +130,20 @@ async function sha256Hex(value: string): Promise<string> {
   return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-async function loadKeys(privatePem: string) {
-  const privateBase64 = privatePem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
-  const privateKey = await crypto.subtle.importKey(
-    "pkcs8",
-    toArrayBuffer(decodeBase64(privateBase64)),
-    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const publicKey = await crypto.subtle.importKey(
-    "spki",
-    toArrayBuffer(decodeBase64(OFFLINE_LEASE_PUBLIC_KEY_DER_BASE64)),
-    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-    false,
-    ["verify"],
-  );
-  return { privateKey, publicKey };
-}
-
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
+  if (req.method === "GET" && new URL(req.url).searchParams.get("health") === "signing-key") {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !serviceKey) return respond({ error: "OFFLINE_LEASE_SERVICE_NOT_CONFIGURED" }, 503);
+    try {
+      const keys = await loadSigningKeyPair(supabaseUrl, serviceKey, "offline", 3072);
+      return respond({ ready: true, publicKeyDerBase64: keys.publicKeyDerBase64 });
+    } catch (error) {
+      console.error("Offline signing-key health check failed:", error);
+      return respond({ error: "OFFLINE_LEASE_SIGNING_KEY_UNAVAILABLE" }, 503);
+    }
+  }
   if (req.method !== "POST") return respond({ error: "METHOD_NOT_ALLOWED" }, 405);
   if (req.headers.has("origin")) return respond({ error: "INVALID_REQUEST" }, 403);
 
@@ -101,12 +155,12 @@ Deno.serve(async (req: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const privatePem = Deno.env.get("OFFLINE_LEASE_PRIVATE_KEY");
-  if (!supabaseUrl || !anonKey || !serviceKey || !privatePem) {
+  if (!supabaseUrl || !anonKey || !serviceKey) {
     return respond({ error: "OFFLINE_LEASE_SERVICE_NOT_CONFIGURED" }, 503);
   }
 
   try {
+    const signingKeys = await loadSigningKeyPair(supabaseUrl, serviceKey, "offline", 3072);
     // verify_jwt is enabled at the gateway; this Auth lookup also rejects revoked/invalid sessions.
     const identityResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
       headers: { apikey: anonKey, Authorization: `Bearer ${accessToken}` },
@@ -176,7 +230,7 @@ Deno.serve(async (req: Request) => {
     const now = Date.now();
     const expiresAt = now + MAX_LEASE_MILLIS;
     const signedPayload = canonicalPayload(userId, deviceId, appSessionId, now, expiresAt, authorizationVersion);
-    const { privateKey, publicKey } = await loadKeys(privatePem);
+    const { privateKey, publicKey } = signingKeys;
     const bytes = new TextEncoder().encode(signedPayload);
     const signatureBuffer = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", privateKey, bytes);
     const signatureValid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", publicKey, signatureBuffer, bytes);
