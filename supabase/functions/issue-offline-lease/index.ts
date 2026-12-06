@@ -29,10 +29,6 @@ function decodeBase64(value: string): Uint8Array {
 }
 
 
-function encodeBase64(bytes: ArrayBuffer): string {
-  return btoa(String.fromCharCode(...new Uint8Array(bytes)));
-}
-
 async function loadSigningKeyPair(supabaseUrl: string, serviceKey: string, kind: "catalog" | "offline", modulusLength: number) {
   const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" };
   const rpc = async (name: string, body: Record<string, string>) => {
